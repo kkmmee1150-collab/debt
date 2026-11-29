@@ -155,6 +155,14 @@ svg text{font-size:11px;fill:var(--mu)}svg text.sv{fill:var(--tx);font-weight:60
 .wkh{display:flex;justify-content:space-between;align-items:center;gap:8px;text-align:center;margin-bottom:8px}
 .hd span{display:flex;gap:0}
 .g2>*,.g3>*{min-width:0}.g2 input,.g2 select{min-width:0;max-width:100%}input[type=date],input[type=time]{min-width:0;max-width:100%}
+.cwi{display:grid;grid-template-columns:minmax(0,1fr) 92px 70px;gap:8px;align-items:center;padding:10px 0;border-bottom:1px solid var(--bd)}
+.cwi input[type=number]{min-height:44px;padding:8px 10px}
+.cwn{display:flex;gap:10px;align-items:center;min-width:0}.cwn>span{min-width:0}.cwn small{display:block;color:var(--mu);font-size:13px}
+.cwn input[type=checkbox]{width:22px;height:22px;min-height:0;padding:0;accent-color:var(--pri);flex:none}
+.cwname{min-height:40px;padding:6px 10px}
+.cyr{display:grid;grid-template-columns:58px minmax(0,1fr) 68px 74px;gap:6px;padding:8px 0;border-bottom:1px solid var(--bd);font-size:14px;align-items:center}
+.cyr.h{color:var(--mu);font-size:12.5px}.cyr.t{background:var(--pt);border-radius:10px;padding-left:6px;padding-right:6px}
+.cyr small{display:block;color:var(--mu);font-size:11.5px}.cyr .n{text-align:right;font-variant-numeric:tabular-nums}
 </style>
 </head>
 <body>
@@ -620,7 +628,7 @@ function ic(n,s){s=s||20;return`<svg class="ic" width="${s}" height="${s}" viewB
 
 var sub=null,SUBT={inc:"รายได้",fixed:"ค่าห้องและรายจ่ายประจำ",debts:"บัตรและหนี้",cb:"งบแยกหมวดและรายสัปดาห์",quick:"ปุ่มลัด",scan:"สแกนสลิป",sheet:"ซิงก์ Google Sheet",bk:"สำรองข้อมูล"},INCATS=["เงินเดือน","OT","พิเศษ/ขายของ","รับโอน","อื่นๆ"],kind="out",wi={add:0,lump:0,cut:0};
 function isOut(t){return !t.debt&&t.type!="in"}
-function incTx(k){return monthTx(k).filter(function(t){return t.type=="in"}).reduce(function(a,t){return a+t.amt},0)}
+function incTx(k){return monthTx(k).filter(function(t){return t.type=="in"&&!t.cyc}).reduce(function(a,t){return a+t.amt},0)}
 function catUsed(c,k){return monthTx(k).filter(function(t){return isOut(t)&&t.cat==c}).reduce(function(a,t){return a+t.amt},0)}
 function cbOver(){var r=[],cb=S.cb||{};CATS.forEach(function(c){var b=cb[c]||0;if(b>0){var p=Math.round(catUsed(c)/b*100);if(p>=80)r.push({c:c,p:p})}});return r}
 function setCb(c,v){if(!S.cb)S.cb={};S.cb[c]=parseFloat(v)||0;save();render()}
@@ -737,6 +745,121 @@ function saveEdit(){var t=txById(sheet&&sheet.a);if(!t){closeSheet();return}
  if(t.to&&t.cat!="จ่ายหนี้")learn({to:t.to,cat:t.cat,debt:t.debt||0});
  qAdd({a:"upsert",id:String(t.id),row:txRowData(t)});if(od||nd)syncDebts();save();sheet=null;render();toast("แก้ไขรายการแล้ว")}
 
+/* ---- v16: รอบเงินเดือน (ตัดยอดเมื่อเงินเดือนเข้า แล้วจัดสรรเป็นเงินใช้จ่ายรายวัน) ---- */
+var cw=null,cwBusy=false;
+function dayDiff(a,b){var x=a.split("-"),y=b.split("-");return Math.round((Date.UTC(+y[0],+y[1]-1,+y[2])-Date.UTC(+x[0],+x[1]-1,+x[2]))/864e5)}
+function addDays(s,n){var x=s.split("-"),d=new Date(Date.UTC(+x[0],+x[1]-1,+x[2]+n));return d.getUTCFullYear()+"-"+pad2(d.getUTCMonth()+1)+"-"+pad2(d.getUTCDate())}
+function addMonth(s,n){var x=s.split("-"),y=+x[0],m=+x[1]-1+n,d=+x[2];y+=Math.floor(m/12);m=((m%12)+12)%12;return y+"-"+pad2(m+1)+"-"+pad2(Math.min(d,new Date(y,m+1,0).getDate()))}
+function fd(s){return +s.slice(8)+" "+TM[+s.slice(5,7)-1]}
+function dow(s){return TD[new Date(+s.slice(0,4),+s.slice(5,7)-1,+s.slice(8)).getDay()]}
+function dueIn(day,start,next){if(!day)return start;for(var i=0,n=dayDiff(start,next);i<n;i++){var c=addDays(start,i);if(+c.slice(8)==Math.min(day,new Date(+c.slice(0,4),+c.slice(5,7),0).getDate()))return c}return addDays(next,-1)}
+function cyN(C){return Math.max(1,dayDiff(C.start,C.next))}
+function cyIn(C,t){return t.date>=C.start&&t.date<C.next}
+function cyAct(){var C=S.cyc;return !!(C&&C.items&&today()>=C.start&&today()<C.next)}
+function cyEnded(){var C=S.cyc;return !!(C&&C.items&&today()>=C.next)}
+function cyPlanned(C,k,ref){return C.items.filter(function(x){return x.k==k&&(ref==null||x.ref==ref)}).reduce(function(a,x){return a+x.amt},0)}
+function cyStat(C){var sp=0,st=0,ex=0,over=0,paidD={},sv=0,td=today(),skip=C.skip||[],id;
+ S.tx.forEach(function(t){if(!cyIn(C,t))return;
+  if(t.type=="in"){if(skip.indexOf(t.id)<0)ex+=t.amt;return}
+  if(t.debt){paidD[t.debt]=(paidD[t.debt]||0)+t.amt;return}
+  if(t.cat=="เงินออม"){sv+=t.amt;return}
+  sp+=t.amt;if(t.date==td)st+=t.amt});
+ for(id in paidD)over+=Math.max(0,paidD[id]-cyPlanned(C,"d",id));
+ over+=Math.max(0,sv-cyPlanned(C,"s"));
+ return{sp:sp,st:st,ex:ex,over:over,paidD:paidD,sv:sv,rem:C.pool+ex-sp-over}}
+function cyInfo(){if(!cyAct())return null;var C=S.cyc,N=cyN(C),k=dayDiff(C.start,today()),d=Math.max(1,N-k),m=cyStat(C),per=(m.rem+m.st)/d;
+ return{rem:m.rem,days:d,per:per,spentToday:m.st,todayLeft:per-m.st,pay:0,cyc:true,N:N,k:k,m:m}}
+function cyItem(C,it,m){var paid=it.k=="d"?(m.paidD[it.ref]||0):it.k=="s"?m.sv:(it.done?it.amt:0),left=Math.max(0,it.amt-paid),done=left<=0.5,td=today();
+ return{paid:paid,left:left,done:done,od:!done&&it.due&&it.due<td,soon:!done&&it.due&&it.due>=td&&dayDiff(td,it.due)<=3}}
+function cySched(C){var N=cyN(C),m=cyStat(C),I=cyInfo(),td=today(),k=dayDiff(C.start,td),base=C.pool/N,per=I?I.per:base,run=C.cash,exD={},spD={},rows=[],skip=C.skip||[];
+ S.tx.forEach(function(t){if(!cyIn(C,t))return;if(t.type=="in"){if(skip.indexOf(t.id)<0)exD[t.date]=(exD[t.date]||0)+t.amt}else if(!t.debt&&t.cat!="เงินออม")spD[t.date]=(spD[t.date]||0)+t.amt});
+ var ovD={},pd={},sdv=0,ps=cyPlanned(C,"s");
+ S.tx.filter(function(t){return cyIn(C,t)&&t.type!="in"&&(t.debt||t.cat=="เงินออม")}).sort(function(a,b){return a.date<b.date?-1:a.date>b.date?1:a.id-b.id}).forEach(function(t){var pl,b0,b1,e;
+  if(t.debt){pl=cyPlanned(C,"d",t.debt);b0=pd[t.debt]||0}else{pl=ps;b0=sdv}b1=b0+t.amt;if(t.debt)pd[t.debt]=b1;else sdv=b1;
+  e=Math.max(0,b1-pl)-Math.max(0,b0-pl);if(e>0)ovD[t.date]=(ovD[t.date]||0)+e});
+ for(var i=0;i<N;i++){var dt=addDays(C.start,i),due=C.items.filter(function(x){return x.due==dt}),da=due.reduce(function(a,x){return a+x.amt},0),act=spD[dt]||0,allow=i<k?base:per,use=i<k?act:i==k?Math.max(act,allow):allow;
+  run+=(exD[dt]||0)-da-use-(ovD[dt]||0);rows.push({dt:dt,due:due,da:da,allow:allow,act:act,past:i<k,now:i==k,close:run})}
+ return rows}
+function cyAlerts(){var C=S.cyc;if(!cyAct())return[];var m=cyStat(C),o=[];C.items.forEach(function(it,i){var s=cyItem(C,it,m);if(s.od||s.soon)o.push({it:it,i:i,s:s})});return o}
+function cyPay(i){var C=S.cyc,it=C.items[i],s=cyItem(C,it,cyStat(C));pay(it.ref,Math.round(s.left||it.amt))}
+function cyToggle(i){var it=S.cyc.items[i];it.done=it.done?0:1;save();render()}
+function cyEnd(){if(confirm("ยกเลิกรอบเงินเดือนนี้? (รายการที่บันทึกไว้ไม่หาย)")){S.cyc=null;save();render()}}
+function cyCard(){var C=S.cyc,td=today();
+ var intro=`<section class="card span2"><h2>รอบเงินเดือน</h2><p class="sub" style="margin-bottom:16px">เงินเดือนเข้าวันไหนก็ได้ (ก่อนสิ้นเดือนก็ได้) แอปจะตัดยอดจ่ายหนี้ ค่าห้อง เงินออม ก่อน แล้วแบ่งเงินที่เหลือเป็นเงินใช้จ่ายรายวันจนถึงวันเงินเดือนออกรอบหน้า</p><button class="btn" onclick="cwOpen()">ตัดยอดเงินเดือน</button></section>`;
+ if(!C||!C.items)return intro;
+ if(cyEnded())return`<section class="note span2"><b>ถึงรอบเงินเดือนใหม่แล้ว</b><p>รอบก่อนสิ้นสุดวันที่ ${fd(addDays(C.next,-1))} ตัดยอดรอบใหม่เพื่อให้เงินใช้จ่ายรายวันถูกต้อง</p><button class="btn" onclick="cwOpen()">ตัดยอดเงินเดือน</button></section>`;
+ if(td<C.start)return`<section class="card span2"><h2>รอบเงินเดือน</h2><p class="sub">รอบถัดไปเริ่ม ${fd(C.start)}</p></section>`;
+ var I=cyInfo(),m=I.m,N=I.N,O=C.items.reduce(function(a,x){return a+x.amt},0),neg=I.todayLeft<0,h=`<section class="hero span2${neg?" neg":""}"><p>รอบเงินเดือน ${fd(C.start)} – ${fd(addDays(C.next,-1))} · วันที่ ${I.k+1}/${N}</p><div class="big num">${neg?"−":""}${f(Math.abs(I.todayLeft))} ฿</div><p>${neg?"วันนี้เกินงบแล้ว":"วันนี้ใช้ได้อีก"} · เฉลี่ยวันละ ${f(Math.max(0,I.per))} ฿ · เหลือในรอบ ${f(I.rem)} ฿ · อีก ${I.days} วัน</p></section>`;
+ h+=`<section class="card span2"><h2>จัดสรรเงินเดือน</h2>`+li("เงินเดือน"+(C.ot?" + OT":""),"+"+f(C.sal+C.ot),{c:"var(--pri)"})+(C.carry?li("เงินเหลือยกมา","+"+f(C.carry)):"")+(m.ex?li("รายรับอื่นในรอบ","+"+f(m.ex),{c:"var(--pri)"}):"")+li("ภาระที่ตัดไว้ ("+C.items.length+" รายการ)","−"+f(O),{c:"var(--acc)"})+`<div class="li tot"><span class="l">เงินใช้จ่ายทั้งรอบ<small>หาร ${N} วัน = วันละ ${f(C.pool/N)} ฿</small></span><span class="v" style="color:var(--pri)">${f(C.pool)} ฿</span></div></section>`;
+ h+=`<section class="card span2"><h2>ภาระที่ตัดไว้</h2>`+C.items.map(function(it,i){var s=cyItem(C,it,m),st=s.done?`<span style="color:var(--pri)">จ่ายแล้ว</span>`:s.od?`<span style="color:var(--acc)">${it.day?"เลยกำหนด":"ค้างจ่าย"}</span>`:s.soon?`<span style="color:var(--acc)">ใกล้ครบ</span>`:"";
+  var act=s.done?"":(it.k=="d"?`<button class="btn s sm" onclick="cyPay(${i})">จ่าย ${f(s.left)}</button>`:it.k=="s"?`<button class="btn s sm" onclick="addTx(${Math.round(s.left)},'เงินออม','ออมเงิน')">ออม ${f(s.left)}</button>`:`<button class="btn s sm" onclick="cyToggle(${i})">จ่ายแล้ว</button>`);
+  return`<div class="li"><span class="l">${esc(it.name)}<small>ครบ ${fd(it.due)} ${st}${s.paid&&!s.done?` · จ่ายแล้ว ${f(s.paid)}`:""}</small></span><span class="v"><span class="num" style="margin-right:8px">${f(it.amt)}</span>${act}</span></div>`}).join("")+`</section>`;
+ var rows=cySched(C);
+ h+=`<section class="card span2">`+mdet("cysch","ตารางรายวัน (ใช้ได้ต่อวัน และเงินคงเหลือหลังตัดยอดวันนั้น)",`<div class="cyr h"><span>วัน</span><span>ภาระที่ตัด</span><span class="n">ใช้ได้</span><span class="n">คงเหลือ</span></div>`+rows.map(function(r){return`<div class="cyr${r.now?" t":""}"><span>${dow(r.dt)} ${+r.dt.slice(8)}${r.now?"<small>วันนี้</small>":""}</span><span>${r.due.length?r.due.map(function(x){return esc(x.name)+" "+f(x.amt)}).join(", "):"–"}</span><span class="n">${r.past?`<small>ใช้จริง</small>${f(r.act)}`:f(Math.max(0,r.allow))}</span><span class="n" style="color:${r.close<0?"var(--acc)":"inherit"}">${f(r.close)}</span></div>`}).join("")+`<p class="sub" style="margin-top:8px">คงเหลือ = เงินในมือประมาณการท้ายวัน หลังหักภาระที่ครบวันนั้นและเงินใช้จ่ายของวัน (วันที่ผ่านมาใช้ยอดจริง วันนี้และวันถัดไปใช้ค่าที่ใช้ได้)</p>`)+`<div class="row2" style="margin-top:16px"><button class="btn s" onclick="cwOpen()">ตัดยอดรอบใหม่</button><button class="btn t" onclick="cyEnd()">ยกเลิกรอบนี้</button></div></section>`;
+ return h}
+function cyHome(){var C=S.cyc;if(!C||!C.items)return"";
+ if(cyEnded())return`<section class="note span2"><b>ถึงรอบเงินเดือนใหม่แล้ว</b><p>ตัดยอดรอบใหม่ เพื่อคำนวณเงินใช้จ่ายรายวันให้ถูกต้อง</p><button class="btn" onclick="cwOpen()">ตัดยอดเงินเดือน</button></section>`;
+ var a=cyAlerts();if(!a.length)return"";
+ return`<section class="note span2" role="alert"><b>ภาระใกล้ครบกำหนด / ค้างจ่าย (${a.length})</b><p style="margin-bottom:0">${a.slice(0,3).map(function(x){return esc(x.it.name)+" "+f(x.s.left)+" ฿ ("+(x.s.od?(x.it.day?"เลยกำหนด ":"ค้างจ่าย "):"ครบ ")+fd(x.it.due)+")"}).join(" · ")}${a.length>3?` · และอีก ${a.length-3} รายการ`:""}</p><button class="btn s sm" style="margin-top:12px" onclick="setTab('plan')">ดูรอบเงินเดือน</button></section>`}
+function cyRows(){var C=S.cyc,r=[["รอบเงินเดือน","ค่า","ครบกำหนด","สถานะ","หมายเหตุ"]];
+ if(!C||!C.items){r.push(["ยังไม่ได้ตัดยอด","","","",""]);return r}
+ var m=cyStat(C),N=cyN(C);
+ r.push(["เริ่มรอบ",C.start,"","",""],["เงินเดือนออกรอบหน้า",C.next,"","",""],["เงินเดือน+OT",C.sal+C.ot,"","",""],["เงินเหลือยกมา",C.carry||0,"","",""],["เงินใช้จ่ายทั้งรอบ",C.pool,"","","หาร "+N+" วัน"],["ใช้ได้วันละ(แผน)",Math.round(C.pool/N),"","",""],["เหลือในรอบ(ตอนนี้)",Math.round(m.rem),"","",""]);
+ C.items.forEach(function(it){var s=cyItem(C,it,m);r.push([it.name,it.amt,it.due,s.done?"จ่ายแล้ว":s.od?"เลยกำหนด":"รอจ่าย",it.k=="d"?"หนี้":it.k=="f"?"ประจำ":it.k=="s"?"ออม":"อื่นๆ"])});return r}
+/* ---- วิซาร์ดตัดยอด ---- */
+function cwOpen(){cw=cwInit();openSheet("cut")}
+function cwInit(){var td=today(),P=S.plan||{},DD=S.dueDay||{},sal=S.salary||0,ot=S.ot||0,date=td,rec=true,salId=0,skip=[];
+ var st=S.tx.filter(function(t){var g=dayDiff(t.date,td);return t.type=="in"&&t.cat=="เงินเดือน"&&g>=0&&g<=10&&!(S.cyc&&(S.cyc.skip||[]).indexOf(t.id)>=0)}).sort(function(a,b){return b.date<a.date?-1:1})[0];
+ if(st){sal=st.amt;date=st.date;rec=false;salId=st.id}
+ var carry=0;if(S.cyc&&S.cyc.items)carry=Math.max(0,Math.round(cyStat(S.cyc).rem));
+ var it=[];S.debts.forEach(function(d){if(d.bal>0&&d.min>0)it.push({k:"d",ref:d.id,name:d.name,amt:Math.min(d.min,d.bal),min:Math.min(d.min,d.bal),day:DD["d"+d.id]||0,on:true})});
+ S.fixed.forEach(function(x){if(x.amt>0)it.push({k:"f",ref:x.id,name:x.name,amt:x.amt,day:DD["f"+x.id]||0,on:true})});
+ if(P.save>0)it.push({k:"s",ref:0,name:"เงินออม",amt:P.save,day:DD.s||0,on:true});
+ return{sal:sal,ot:ot,carry:carry,date:date,next:addMonth(date,1),rec:rec,salId:salId,items:it}}
+function cwCalc(){var on=cw.items.filter(function(x){return x.on&&x.amt>0}),O=on.reduce(function(a,x){return a+x.amt},0),cash=cw.sal+cw.ot+cw.carry,N=dayDiff(cw.date,cw.next),pool=cash-O;
+ return{O:O,n:on.length,cash:cash,N:N,pool:pool,per:N>0?pool/N:0}}
+function cwRes(){var q=cwCalc(),P=S.plan||{},h=li("รายรับรวมรอบนี้","+"+f(q.cash),{c:"var(--pri)"})+li("ภาระที่ตัดไว้ ("+q.n+" รายการ)","−"+f(q.O),{c:"var(--acc)"})+`<div class="li tot"><span class="l">เหลือเป็นเงินใช้จ่าย</span><span class="v" style="color:${q.pool<0?"var(--acc)":"var(--pri)"}">${f(q.pool)} ฿</span></div>`;
+ if(q.N>=1)h+=`<div class="big2 num" style="margin-top:12px;color:${q.per<=0?"var(--acc)":"var(--pri)"}">${f(Math.max(0,q.per))} ฿ / วัน</div><p class="sub">${q.N} วัน (${fd(cw.date)} – ${fd(addDays(cw.next,-1))}) · เงินเดือนออกรอบหน้า ${fd(cw.next)}</p>`;
+ else h+=`<p class="sub" style="color:var(--acc)">วันเงินเดือนรอบหน้าต้องอยู่หลังวันที่รับ</p>`;
+ if(q.pool<0)h+=`<div class="note" role="alert" style="margin-top:12px"><p style="margin:0">เงินไม่พอจ่ายภาระ ขาด ${f(-q.pool)} ฿ ลองลดเงินออมหรือโปะหนี้ชั่วคราว (อย่าข้ามขั้นต่ำ)</p></div>`;
+ else if(q.N>=1&&q.per<100)h+=`<p class="sub" style="color:var(--acc)">ใช้ได้วันละไม่ถึง 100 ฿ ตึงมาก</p>`;
+ var ord=prio(S.debts.filter(function(d){return d.bal>0}).map(function(d){return{id:d.id,name:d.name,bal:d.bal,min:d.min,apr:d.apr||0}}),P.strat),t0=ord[0];
+ if(t0&&q.N>=1){var cur=(cw.items.filter(function(x){return x.k=="d"&&x.ref==t0.id})[0]||{amt:0}).amt,ex=Math.floor(Math.min(Math.max(0,t0.bal-cur),Math.max(0,q.pool-(P.living||0)*q.N/30))/100)*100;
+  if(ex>=100)h+=`<button class="btn s sm" style="margin-top:12px" onclick="cwExtra(${ex},${t0.id})">โปะ ${esc(t0.name)} เพิ่ม ${f(ex)} ฿ ตามแผน (เหลือใช้วันละ ${f((q.pool-ex)/q.N)} ฿)</button>`}
+ return h}
+function cwUpdate(){var e=document.getElementById("cw-res");if(e)e.innerHTML=cwRes()}
+function cwSet(k,v){if(k=="date"||k=="next")cw[k]=v||cw[k];else if(k=="rec")cw.rec=!!v;else cw[k]=Math.max(0,parseFloat(v)||0);cwUpdate()}
+function cwItem(i,k,v){var x=cw.items[i];if(!x)return;if(k=="on")x.on=!!v;else if(k=="name")x.name=v;else if(k=="amt")x.amt=Math.max(0,parseFloat(v)||0);else x.day=Math.min(31,Math.max(0,parseInt(v)||0));cwUpdate()}
+function cwAdd(){cw.items.push({k:"x",ref:0,name:"",amt:0,day:0,on:true});render()}
+function cwDel(i){cw.items.splice(i,1);render()}
+function cwExtra(ex,id){var x=cw.items.filter(function(y){return y.k=="d"&&y.ref==id})[0],d=S.debts.filter(function(y){return y.id==id})[0];
+ if(x){x.amt+=ex;x.on=true}else if(d)cw.items.push({k:"d",ref:id,name:d.name,amt:ex,min:0,day:0,on:true});render()}
+function cwHTML(){var q=cwCalc();
+ return fld("เงินเดือนที่เข้า (บาท)",`<input id="cw-sal" type="number" inputmode="decimal" value="${cw.sal||""}" oninput="this.classList.remove('err');document.getElementById('cw-sal-e').textContent='';cwSet('sal',this.value)">`,"cw-sal-e")
+ +`<div class="g2">${fld("OT/รายได้เสริม",`<input type="number" inputmode="decimal" value="${cw.ot||""}" placeholder="0" oninput="cwSet('ot',this.value)">`)}${fld("เงินเหลือยกมา",`<input type="number" inputmode="decimal" value="${cw.carry||""}" placeholder="0" oninput="cwSet('carry',this.value)">`)}</div>`
+ +`<div class="g2">${fld("วันที่เงินเดือนเข้า",`<input type="date" value="${esc(cw.date)}" onchange="cwSet('date',this.value)">`)}${fld("เงินเดือนออกรอบหน้า",`<input id="cw-next" type="date" value="${esc(cw.next)}" onchange="cwSet('next',this.value)">`)}</div>`
+ +`<label class="cwn" style="margin:-4px 0 16px"><input type="checkbox"${cw.rec?" checked":""}${cw.salId?" disabled":""} onchange="cwSet('rec',this.checked)"><span>${cw.salId?"พบรายรับเงินเดือนที่บันทึกไว้แล้ว ไม่บันทึกซ้ำ":"บันทึกเงินเดือนเป็นรายรับให้ด้วย"}</span></label>`
+ +`<div class="lb" style="margin-top:8px">ภาระที่จะตัดก่อน (ติ๊กเลือก · แก้ยอดได้ · ใส่วันที่ครบกำหนด เว้นว่าง = ตัดทันที)</div>`
+ +cw.items.map(function(x,i){var sub=x.k=="d"?"หนี้ · ขั้นต่ำ "+f(x.min||0):x.k=="f"?"รายจ่ายประจำ":x.k=="s"?"เงินออม":"อื่นๆ";
+  return`<div class="cwi"><label class="cwn"><input type="checkbox"${x.on?" checked":""} onchange="cwItem(${i},'on',this.checked)"><span>${x.k=="x"?`<input class="cwname" value="${esc(x.name)}" placeholder="ชื่อรายการ" oninput="cwItem(${i},'name',this.value)">`:esc(x.name)}<small>${sub}${x.k=="x"?` · <a href="#" onclick="cwDel(${i});return false">ลบ</a>`:""}</small></span></label><input type="number" inputmode="decimal" aria-label="จำนวนเงิน" value="${x.amt}" oninput="cwItem(${i},'amt',this.value)"><input type="number" inputmode="numeric" min="0" max="31" aria-label="ครบกำหนดวันที่" placeholder="ทันที" value="${x.day||""}" oninput="cwItem(${i},'day',this.value)"></div>`}).join("")
+ +`<button class="btn t sm" style="margin:8px 0 16px" onclick="cwAdd()">+ เพิ่มรายการ (เช่น ส่งเงินที่บ้าน)</button>`
+ +`<div id="cw-res" class="cwres">${cwRes()}</div><button class="btn" style="margin-top:16px" onclick="cwSave()">ตัดยอดและเริ่มรอบนี้</button>`}
+function cwSave(){var q=cwCalc();
+ if(!(cw.sal>0)){fieldErr("cw-sal","ใส่เงินเดือนก่อน");return}
+ if(q.N<1){toast("วันเงินเดือนรอบหน้าต้องอยู่หลังวันที่รับ");return}
+ if(q.N>70){toast("รอบยาวเกิน 70 วัน ตรวจวันที่อีกครั้ง");return}
+ if(q.pool<0&&!confirm("เงินไม่พอจ่ายภาระ ขาด "+f(-q.pool)+" ฿ ตัดยอดต่อไหม?"))return;
+ var skip=[],salId=cw.salId,mark=Date.now();cwBusy=true;
+ if(salId)skip.push(salId);
+ else if(cw.rec){addTx(cw.sal,"เงินเดือน","เงินเดือน",cw.date,null,"in");var t1=S.tx.filter(function(x){return x.cat=="เงินเดือน"&&x.id>=mark})[0];if(t1){salId=t1.id;skip.push(t1.id);t1.cyc=1}
+  if(cw.ot>0){var m2=Date.now();addTx(cw.ot,"OT","OT",cw.date,null,"in");var t2=S.tx.filter(function(x){return x.cat=="OT"&&x.id>=m2})[0];if(t2){skip.push(t2.id);t2.cyc=1}}}
+ cwBusy=false;
+ if(!S.dueDay)S.dueDay={};
+ var items=[];cw.items.forEach(function(x){if(!x.on||!(x.amt>0))return;if(x.k!="x")S.dueDay[x.k+(x.ref||"")]=x.day||0;
+  items.push({k:x.k,ref:x.ref||0,name:(x.name||"").trim()||"รายการอื่น",amt:x.amt,day:x.day||0,due:dueIn(x.day,cw.date,cw.next),done:0})});
+ S.cyc={start:cw.date,next:cw.next,sal:cw.sal,ot:cw.ot,carry:cw.carry,cash:q.cash,pool:q.pool,items:items,skip:skip,salId:salId,made:Date.now()};
+ save();sheet=null;render();var I=cyInfo();toast("ตัดยอดแล้ว "+(I?"ใช้ได้วันละ "+f(Math.max(0,I.per))+" ฿":"รอบเริ่ม "+fd(cw.date)))}
+
 function txType(t){return t.type=="in"?"รายรับ":t.debt?"จ่ายหนี้":(t.cat=="เงินออม"?"ออม":"ใช้จ่าย")}
 function txRowData(t){var nn=t.note||"";if(t.to&&t.to!=nn)nn+=(nn?" → ":"→ ")+t.to;if(t.time)nn+=(nn?" ":"")+"("+t.time+")";return[String(t.id),t.date,t.cat,nn,t.amt,t.type=="in"?"รายรับ":t.debt?"จ่ายหนี้":(t.cat=="เงินออม"?"ออม":"ใช้จ่าย")]}
 function mstat(k){var cur=k==mk(),h=S.hist[k],sp=0,sv=0,dp=0;
@@ -774,6 +897,7 @@ function buildTables(){
  T["ตั้งค่า"]=[["รายการ","ค่า"],["เงินเดือน",S.salary],["OT ประมาณ",S.ot],["งบกินอยู่/เดือน",P.living||0],["เงินออม/เดือน",P.save||0],["ลำดับปิดหนี้",P.strat=="bal"?"ยอดน้อยก่อน":"ดอกสูงก่อน"],["งบคงเหลือ",S.bud&&S.bud.amt!=null?S.bud.amt:""],["วันเงินเดือนออก",(S.bud&&S.bud.pay)||""]].concat(CATS.map(function(c){return["งบหมวด "+c,(S.cb||{})[c]||0]}));
  T["รายจ่ายประจำ"]=[["หมวด","รายการ","จำนวน/เดือน"]].concat(S.fixed.map(function(x){return[gn(x.g),x.name,x.amt]}));
  T["หนี้"]=debtRows();
+ T["รอบเงินเดือน"]=cyRows();
  T["สรุปรายสัปดาห์"]=[["สัปดาห์เริ่ม","ถึง","ใช้จ่าย","งบสัปดาห์","จ่ายหนี้","รายรับ","จำนวนรายการ"]].concat(wkRows());
   T["รายการละเอียด"]=[["วันที่","เวลา","จ่ายให้ใคร","ค่าอะไร","หมวด","จำนวน","ประเภท","เลขอ้างอิง"]].concat(S.tx.slice().sort(function(a,b){return(b.date+(b.time||"")).localeCompare(a.date+(a.time||""))}).map(function(t){return[t.date,t.time||"",t.to||"",t.note||"",t.cat,t.amt,txType(t),t.ref?"'"+t.ref:""]}));
  T["ของใช้ที่ต้องซื้อ"]=[["เดือน","รายการ","ราคาประมาณ","สถานะ","จ่ายจริง","วันที่ซื้อ"]].concat((S.shop||[]).map(function(x){return["'"+x.m,x.name,x.est||0,x.done?"ซื้อแล้ว":"ยังไม่ซื้อ",x.paid||"",x.date?"'"+x.date:""]}));
@@ -838,6 +962,7 @@ function addTx(amt,c,note,date,debt,type,x){
  var bi=(!inc&&!t.debt&&c!="เงินออม")?budInfo():null,w="";
  if(!inc&&!t.debt){var cv=(S.cb||{})[c]||0;if(cv>0){var p=Math.round(catUsed(c)/cv*100);if(p>=80)w=p>=100?` · ${c}เกินงบแล้ว`:` · ${c}ใช้ไป ${p}% ของงบ`}}
  if(!inc&&!t.debt&&c!="เงินออม")w+=wkWarn(c);
+ if(inc&&c=="เงินเดือน"&&!cwBusy&&!sheet)setTimeout(function(){toast("เงินเดือนเข้าแล้ว ตัดยอดเลยไหม","ตัดยอด",cwOpen)},2700);
  if(!sheet)toast((inc?`บันทึกรายรับ ${note||c} ${f(amt)} ฿ แล้ว`:t.debt?`จ่าย ${dn} ${f(amt)} ฿ แล้ว`:`บันทึก ${note||c} ${f(amt)} ฿ แล้ว`)+w+(bi&&!w?` · วันนี้เหลือ ${f(bi.todayLeft)} ฿`:""),"เลิกทำ",function(){rmTx(t.id)});return t.id}
 function rmTx(id){var t=S.tx.filter(function(x){return x.id==id})[0];if(!t)return null;if(t.debt){var d=S.debts.filter(function(x){return x.id==t.debt})[0];if(d)d.bal+=t.amt}S.tx=S.tx.filter(function(x){return x.id!=id});qAdd({a:"del",id:String(t.id)});if(t.debt)syncDebts();save();render();return t}
 function putTx(t){if(t.debt){var d=S.debts.filter(function(x){return x.id==t.debt})[0];if(d)d.bal=Math.max(0,d.bal-t.amt)}S.tx.unshift(t);qAdd({a:"upsert",id:String(t.id),row:txRowData(t)});if(t.debt)syncDebts();save();render()}
@@ -853,7 +978,7 @@ function retryScan(){if(lastFile)scan(lastFile)}
 function daysLeft(){var n=new Date(),p=(S.bud&&S.bud.pay)||0;
  if(p>=1&&p<=28){var t=new Date(n.getFullYear(),n.getMonth(),n.getDate()),nx=new Date(n.getFullYear(),n.getMonth(),p);if(nx<=t)nx=new Date(n.getFullYear(),n.getMonth()+1,p);return Math.max(1,Math.round((nx-t)/864e5))}
  var dim=new Date(n.getFullYear(),n.getMonth()+1,0).getDate();return Math.max(1,dim-n.getDate()+1)}
-function budInfo(){var B=S.bud;if(!B||B.amt==null)return null;var sp=0,st=0,add=0,td=today();
+function budInfo(){var ci=cyInfo();if(ci)return ci;var B=S.bud;if(!B||B.amt==null)return null;var sp=0,st=0,add=0,td=today();
  S.tx.forEach(function(t){if(t.id<B.at)return;if(t.type=="in"){add+=t.amt;return}if(!t.debt&&t.cat!="เงินออม"){sp+=t.amt;if(t.date==td)st+=t.amt}});
  var rem=B.amt+add-sp,d=daysLeft(),per=(rem+st)/d;return{rem:rem,days:d,per:per,spentToday:st,todayLeft:per-st,pay:B.pay}}
 function saveBud(){var a=parseFloat(document.getElementById("bud-amt").value);if(isNaN(a)){fieldErr("bud-amt","ใส่จำนวนเงินก่อน");return}var p=parseInt(document.getElementById("bud-pay").value)||0;if(p<0||p>28)p=0;S.bud={amt:a,at:Date.now(),pay:p};save();sheet=null;render();var b=budInfo();toast(`ตั้งงบแล้ว ใช้ได้วันละ ${f(Math.max(0,b.per))} ฿`)}
@@ -922,6 +1047,7 @@ function sheetHTML(c){
  if(t=="spent"||t=="cat"){ti=t=="cat"?a:"ใช้จ่ายอื่นเดือนนี้";var l=sortTx(monthTx().filter(function(x){return isOut(x)&&(t=="spent"||x.cat==a)}));b=l.length?l.map(txRow).join(""):empty("ไม่มีรายการ","")}
  if(t=="buy"){var bx=shopItem(buyId);if(!bx){sheet=null;return""}ti="ซื้อแล้ว: "+bx.name;b=fld("ราคาที่จ่ายจริง (บาท)",`<input id="bp" type="number" inputmode="decimal" value="${bx.est||""}" placeholder="0" oninput="this.classList.remove('err');document.getElementById('bp-e').textContent=''">`,"bp-e")+`<label class="chk"><input type="checkbox" id="bl" checked><span>บันทึกเป็นรายจ่าย (หมวดของใช้) ด้วย</span></label><button class="btn" onclick="confirmBuy()">ยืนยันซื้อแล้ว</button>`}
  if(t=="sedit"){var ex=shopItem(buyId);if(!ex){sheet=null;return""}ti="แก้ไขรายการ";b=fld("ชื่อ",`<input id="sen" value="${esc(ex.name)}">`,"sen-e")+fld("ราคาประมาณ (บาท)",`<input id="sep" type="number" inputmode="decimal" value="${ex.est||""}" placeholder="0">`)+`<button class="btn" onclick="saveShopEdit()">บันทึก</button><button class="btn t" style="width:100%" onclick="delShop(${ex.id})">ลบรายการนี้</button>`}
+ if(t=="cut"){ti="ตัดยอดเงินเดือน";b=cwHTML()}
  if(t=="tedit"){var x=txById(a);if(!x){sheet=null;return""}ti="แก้ไขรายการ";edKind=x.type=="in"?"in":"out";
  b=`<div class="seg" role="group" aria-label="ประเภท"><button id="ek-out" class="${edKind=="out"?"on":""}" onclick="edSetKind('out')">รายจ่าย</button><button id="ek-in" class="${edKind=="in"?"on":""}" onclick="edSetKind('in')">รายรับ</button></div><div style="height:12px"></div>`
  +fld("จำนวนเงิน (บาท)",`<input id="e-amt" type="number" inputmode="decimal" value="${x.amt}" oninput="this.classList.remove('err');document.getElementById('e-amt-e').textContent=''">`,"e-amt-e")
@@ -1013,7 +1139,8 @@ function home(){
  if(b){val=b.todayLeft;lab="วันนี้ใช้ได้อีก";sub=`งบคงเหลือ ${f(b.rem)} ฿ · อีก ${b.days} วัน`}
  else{val=c.perDay;lab="ใช้ได้วันละ";sub=`เหลือเดือนนี้ ${f(c.left)} ฿ · อีก ${c.days} วัน`}
  var neg=val<0;
- var h=closeBanner()+`<section class="hero span2${neg?" neg":""}" onclick="openSheet('left')" role="button" tabindex="0" onkeydown="if(event.key==='Enter')openSheet('left')"><p>${lab}</p><div class="big num">${neg?"−":""}${f(Math.abs(val))} ฿</div><p>${neg?"เกินงบแล้ว · ":""}${sub}</p><button class="link" onclick="event.stopPropagation();openSheet('bud')">${b?"แก้งบคงเหลือ":"ตั้งงบคงเหลือเอง"}</button></section>`;
+ var h=closeBanner()+`<section class="hero span2${neg?" neg":""}" onclick="openSheet('left')" role="button" tabindex="0" onkeydown="if(event.key==='Enter')openSheet('left')"><p>${lab}</p><div class="big num">${neg?"−":""}${f(Math.abs(val))} ฿</div><p>${neg?"เกินงบแล้ว · ":""}${sub}</p>${b&&b.cyc?`<button class="link" onclick="event.stopPropagation();setTab('plan')">ดูรอบเงินเดือน</button>`:`<button class="link" onclick="event.stopPropagation();openSheet('bud')">${b?"แก้งบคงเหลือ":"ตั้งงบคงเหลือเอง"}</button>`}</section>`;
+ h+=cyHome();
  h+=`<div class="cta span2"><button class="btn" onclick="goLog('out')">${ic("plus")}บันทึกรายจ่าย</button><button class="btn s" onclick="goLog('in')">รายรับ</button></div>`;
  var tdy=S.tx.some(function(t){return t.date==today()}),stk=streakInfo().cur;
  h+=`<p class="nudge span2${tdy?" ok":""}">${tdy?"บันทึกวันนี้แล้ว":"ยังไม่ได้บันทึกวันนี้"}${stk?` · ต่อเนื่อง ${stk} วัน`:""}</p>`;
@@ -1107,7 +1234,7 @@ function sets(){
 function render(){
  var c=calc();
  document.getElementById("hd").innerHTML=header();
- document.getElementById("app").innerHTML=tab=="home"?home():tab=="plan"?plan():tab=="stat"?stat():tab=="log"?log():tab=="debt"?debts():sets();
+ document.getElementById("app").innerHTML=tab=="home"?home():tab=="plan"?cyCard()+plan():tab=="stat"?stat():tab=="log"?log():tab=="debt"?debts():sets();
  document.getElementById("sheet").innerHTML=sheet?sheetHTML(c):"";
  var T=[["home","home","ภาพรวม"],["plan","plan","แผน"],["log","plus","บันทึก"],["debt","card","หนี้"],["stat","chart","สถิติ"],["set","gear","ตั้งค่า"]];
  document.getElementById("tabs").innerHTML=`<div class="ti">`+T.map(function(t){return`<button class="${t[0]==tab?"on":""}" onclick="setTab('${t[0]}')"${t[0]==tab?' aria-current="page"':""}>${ic(t[1],22)}<span>${t[2]}</span></button>`}).join("")+`</div>`}
