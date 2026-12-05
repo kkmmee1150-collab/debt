@@ -269,11 +269,16 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--pri);box
 .dy.bad{background:#9b1c1c}
 .dy .dn{display:flex;align-items:center;justify-content:center;gap:6px;font-size:21px;font-weight:700;line-height:1}.dy .dn.c{color:rgba(255,255,255,.62)}
 .dy .da{font-size:13.5px;font-weight:600;line-height:1.1;white-space:nowrap}
-.dy.c7{min-height:58px;padding:8px 2px 6px;border-radius:14px;gap:4px}.dy.c7 .dn{font-size:15px;gap:3px}.dy.c7 .da{font-size:11px}
+.dy.c7{min-height:64px;padding:8px 2px 7px;border-radius:14px;gap:4px}.dy.c7 .dn{font-size:16px;gap:3px}.dy.c7 .da{font-size:11.5px}
 .dy.td{box-shadow:0 0 0 3px var(--card),0 0 0 5px var(--pri)}
 .dy:active{transform:scale(.96)}
 .calsum{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:16px}.calsum small{display:block;color:var(--mu);font-size:12px;line-height:1.35}.calsum b{font-size:17px}
 .lgd{display:inline-block;width:10px;height:10px;border-radius:3px;margin:0 4px 0 6px;vertical-align:middle}.lgd.ok{background:#1b6b3a}.lgd.bad{background:#9b1c1c}
+.lg{border-top:1px solid var(--bd);padding:2px 0}.lg summary{display:flex;justify-content:space-between;align-items:center;gap:8px;min-height:48px;cursor:pointer;list-style:none}.lg summary::-webkit-details-marker{display:none}.lg summary small{color:var(--mu)}
+.lcs{display:flex;flex-wrap:wrap;gap:8px;padding:4px 0 14px}
+.lc{display:inline-flex;align-items:center;gap:4px;padding:6px 12px;border-radius:999px;background:var(--soft);color:var(--mu);font-size:14px}
+.lc.u{background:var(--pt);color:var(--pri);font-weight:600;padding-right:4px}
+.lc button{border:0;background:none;color:inherit;font-size:20px;line-height:1;width:32px;height:32px;cursor:pointer;border-radius:50%}
 </style>
 </head>
 <body>
@@ -658,7 +663,7 @@ function backup(){var a=document.createElement("a");a.href=URL.createObjectURL(n
 function restore(fl){var fr=new FileReader();fr.onload=function(){try{S=JSON.parse(fr.result);if(CFG.url)S.sh={url:CFG.url,token:CFG.token||""};if(!S.sh)S.sh={url:"",token:""};if(!S.q)S.q=[];if(S.rev==null)S.rev=0;if(!S.dev)S.dev=Math.random().toString(36).slice(2,8);save();render();alert("กู้ข้อมูลแล้ว")}catch(e){alert("ไฟล์ไม่ถูกต้อง")}};fr.readAsText(fl)}
 
 function pf(k,v){pend[k]=(k=="amt"||k=="debt")?parseFloat(v)||0:v}
-function okPend(){if(!(pend.amt>0)){toast("ใส่จำนวนเงินก่อน");return}learn(pend);var nid=addTx(pend.amt,pend.cat,pend.note,pend.date,pend.debt||null,null,{time:pend.time,to:(pend.to||"").trim(),ref:pend.ref}),pp=pend;pend=null;render();if(!pp.debt)shopMatch(pp,nid)}
+function okPend(){if(!(pend.amt>0)){toast("ใส่จำนวนเงินก่อน");return}learn(pend);var nid=addTx(pend.amt,pend.cat,pend.note,pend.date,pend.debt||null,null,{time:pend.time,to:(pend.to||"").trim(),ref:pend.ref,sub:pend.sub||""}),pp=pend;pend=null;render();if(!pp.debt)shopMatch(pp,nid)}
 
 document.getElementById("file").onchange=function(e){var fl=e.target.files[0];e.target.value="";if(fl){tab="log";scan(fl)}};
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(function(){});
@@ -740,7 +745,7 @@ var OPEN={},tfn=null,ttm=null;
 var ICO={cart:`<circle cx="9" cy="20" r="1.5"/><circle cx="18" cy="20" r="1.5"/><path d="M3 4h2.4l2.2 10.2a1.6 1.6 0 0 0 1.6 1.3h8.1a1.6 1.6 0 0 0 1.6-1.2L20.6 8H6.2"/>`,note:`<rect x="5" y="5" width="14" height="15" rx="3.5"/><path d="M9 3.5v3M15 3.5v3M9.5 11h5M9.5 15h5"/>`,home:`<path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/>`,plan:`<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4"/>`,plus:`<path d="M12 5v14M5 12h14"/>`,card:`<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 10h18"/>`,chart:`<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>`,gear:`<circle cx="12" cy="12" r="3"/><path d="M12 3v2.5M12 18.5V21M3 12h2.5M18.5 12H21M5.6 5.6l1.8 1.8M16.6 16.6l1.8 1.8M18.4 5.6l-1.8 1.8M7.4 16.6l-1.8 1.8"/>`,x:`<path d="M6 6l12 12M18 6L6 18"/>`,chev:`<path d="M9 6l6 6-6 6"/>`,camera:`<path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/>`,edit:`<path d="M4 20h4L19 9l-4-4L4 16z"/>`,trash:`<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/>`,check:`<path d="M5 12l5 5 9-10"/>`,sun:`<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.5 1.5M17.5 17.5L19 19M19 5l-1.5 1.5M6.5 17.5L5 19"/>`,moon:`<path d="M20 14.5A8 8 0 019.5 4 8 8 0 1020 14.5z"/>`,auto:`<circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 010 18z" fill="currentColor"/>`,wallet:`<rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 10h18M16 14h2"/>`,tag:`<path d="M3 12V4h8l10 10-8 8z"/><circle cx="7.5" cy="8.5" r="1"/>`,bolt:`<path d="M13 2L4 14h7l-1 8 9-12h-7z"/>`,cloud:`<path d="M7 18a4 4 0 010-8 5 5 0 019.5-1A4 4 0 0117 18z"/>`,download:`<path d="M12 4v11M7 11l5 5 5-5M5 20h14"/>`,back:`<path d="M15 6l-6 6 6 6"/>`};
 function ic(n,s){s=s||20;return`<svg class="ic" width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICO[n]}</svg>`}
 
-var sub=null,SUBT={inc:"รายได้",fixed:"ค่าห้องและรายจ่ายประจำ",debts:"บัตรและหนี้",cb:"งบแยกหมวดและรายสัปดาห์",quick:"ปุ่มลัด",scan:"สแกนสลิป",sheet:"ซิงก์ Google Sheet",bk:"สำรองข้อมูล"},INCATS=["เงินเดือน","OT","พิเศษ/ขายของ","รับโอน","อื่นๆ"],kind="out",wi={add:0,lump:0,cut:0};
+var sub=null,SUBT={inc:"รายได้",fixed:"ค่าห้องและรายจ่ายประจำ",debts:"บัตรและหนี้",cb:"งบแยกหมวดและรายสัปดาห์",quick:"ปุ่มลัด",scan:"สแกนสลิป",lib:"คลังคำจัดประเภทอาหาร",sheet:"ซิงก์ Google Sheet",bk:"สำรองข้อมูล"},INCATS=["เงินเดือน","OT","พิเศษ/ขายของ","รับโอน","อื่นๆ"],kind="out",wi={add:0,lump:0,cut:0};
 function isOut(t){return !t.debt&&t.type!="in"}
 function incTx(k){return monthTx(k).filter(function(t){return t.type=="in"&&!t.cyc}).reduce(function(a,t){return a+t.amt},0)}
 function catUsed(c,k){return monthTx(k).filter(function(t){return isOut(t)&&t.cat==c}).reduce(function(a,t){return a+t.amt},0)}
@@ -757,7 +762,7 @@ function calc(k,incO){
  var left=inc-fx-commit-spent,now=new Date(),dim=new Date(now.getFullYear(),now.getMonth()+1,0).getDate(),days=Math.max(1,dim-now.getDate()+1);
  return{inc:inc,carry:carry,fx:fx,commit:commit,spent:spent,left:left,perDay:left/days,days:days,dim:dim,by:by}}
 /* ---- v15: งบ/สรุปรายสัปดาห์, กราฟตามเวลา, ร้านที่จ่ายบ่อย, ค้นหา/กรอง, แก้ไขทุกช่อง ---- */
-var wkOff=0,stRange="m",topBy="n",TOPN=[],flt={q:"",cat:"",kind:"",from:"",to:"",min:"",max:""},fltOpen=false,edKind="out",TD=["อา.","จ.","อ.","พ.","พฤ.","ศ.","ส."];
+var wkOff=0,stRange="m",topBy="n",TOPN=[],flt={q:"",cat:"",kind:"",from:"",to:"",min:"",max:"",sub:""},fltOpen=false,edKind="out",TD=["อา.","จ.","อ.","พ.","พฤ.","ศ.","ส."];
 function WB(){if(!S.wb)S.wb={tot:0,cat:{}};if(!S.wb.cat)S.wb.cat={};return S.wb}
 function setWb(k,v){var w=WB(),n=Math.max(0,parseFloat(v)||0);if(k=="tot")w.tot=n;else w.cat[k]=n;save();render()}
 function dm(d){return d.getDate()+" "+TM[d.getMonth()]}
@@ -817,6 +822,7 @@ function payeeCard(){
 function fMatch(t){var q=flt.q.trim().toLowerCase().replace(/\s+/g,"");
  if(q&&[t.note,t.to,t.cat,t.ref,t.amt,t.date].join("|").toLowerCase().replace(/\s+/g,"").indexOf(q)<0)return false;
  if(flt.cat&&t.cat!=flt.cat)return false;
+ if(flt.sub){if(flt.sub=="-"){if(t.sub)return false}else if(t.sub!=flt.sub)return false}
  if(flt.kind=="out"&&!isOut(t))return false;if(flt.kind=="debt"&&!t.debt)return false;if(flt.kind=="in"&&t.type!="in")return false;
  if(flt.from&&t.date<flt.from)return false;if(flt.to&&t.date>flt.to)return false;
  if(flt.min!==""&&!isNaN(parseFloat(flt.min))&&t.amt<parseFloat(flt.min))return false;
@@ -825,14 +831,14 @@ function fresHTML(){var l=sortTx(S.tx.filter(fMatch)),o=sumA(l.filter(isOut)),d=
  if(!l.length)return empty("ไม่พบรายการ","ลองเปลี่ยนคำค้นหาหรือเงื่อนไข");
  return`<div class="li tot" style="margin-top:8px"><span class="l">พบ ${l.length} รายการ<small>${[o?"ใช้จ่าย "+f(o):"",d?"จ่ายหนี้ "+f(d):"",n?"รายรับ "+f(n):""].filter(Boolean).join(" · ")} ฿</small></span></div>`+l.slice(0,100).map(txRow).join("")+(l.length>100?`<p class="sub">แสดง 100 รายการแรก จากทั้งหมด ${l.length} ให้กรองให้แคบลง</p>`:"")}
 function fset(k,v){flt[k]=v;var e=document.getElementById("fres");if(e)e.innerHTML=fresHTML()}
-function fclear(){flt={q:"",cat:"",kind:"",from:"",to:"",min:"",max:""};render()}
+function fclear(){flt={q:"",cat:"",kind:"",from:"",to:"",min:"",max:"",sub:""};render()}
 function fpreset(p){var t=new Date(),y=t.getFullYear(),m=t.getMonth();
  if(p=="m"){flt.from=keyOf(y,m)+"-01";flt.to=iso(new Date(y,m+1,0))}
  else if(p=="pm"){flt.from=keyOf(y,m-1)+"-01";flt.to=iso(new Date(y,m,0))}
  else if(p=="7"){flt.from=iso(new Date(y,m,t.getDate()-6));flt.to=today()}
  else if(p=="30"){flt.from=iso(new Date(y,m,t.getDate()-29));flt.to=today()}
  else{flt.from="";flt.to=""}render()}
-function searchFor(i){flt={q:TOPN[i]||"",cat:"",kind:"",from:"",to:"",min:"",max:""};fltOpen=true;logView="form";setTab("log")}
+function searchFor(i){flt={q:TOPN[i]||"",cat:"",kind:"",from:"",to:"",min:"",max:"",sub:""};fltOpen=true;logView="form";setTab("log")}
 function searchCard(){var cs=[];CATS.concat(INCATS,["เงินออม","จ่ายหนี้"]).forEach(function(c){if(cs.indexOf(c)<0)cs.push(c)});S.tx.forEach(function(t){if(cs.indexOf(t.cat)<0)cs.push(t.cat)});
  return`<section class="card span2"><div class="hd"><h2 style="margin:0">ค้นหา/กรองรายการ</h2><span><button class="btn t sm" onclick="fclear()">ล้าง</button><button class="btn t sm" onclick="fltOpen=false;render()">ปิด</button></span></div>`
  +fld("คำค้น (ชื่อ ร้าน หมวด เลขอ้างอิง ยอด)",`<input id="fq" type="search" value="${esc(flt.q)}" oninput="fset('q',this.value)" placeholder="เช่น 7-11 ข้าว ทวี">`)
@@ -840,7 +846,7 @@ function searchCard(){var cs=[];CATS.concat(INCATS,["เงินออม","จ
  +`<div class="g2">${fld("ตั้งแต่วันที่",`<input type="date" value="${esc(flt.from)}" onchange="fset('from',this.value)">`)}${fld("ถึงวันที่",`<input type="date" value="${esc(flt.to)}" onchange="fset('to',this.value)">`)}</div>`
  +`<div class="g2">${fld("ประเภท",`<select onchange="fset('kind',this.value)">${[["","ทั้งหมด"],["out","ใช้จ่าย"],["debt","จ่ายหนี้"],["in","รายรับ"]].map(function(x){return`<option value="${x[0]}"${flt.kind==x[0]?" selected":""}>${x[1]}</option>`}).join("")}</select>`)}${fld("หมวด",`<select onchange="fset('cat',this.value)"><option value="">ทั้งหมด</option>${cs.map(function(c){return`<option${flt.cat==c?" selected":""}>${esc(c)}</option>`}).join("")}</select>`)}</div>`
  +`<div class="g2">${fld("ยอดตั้งแต่",`<input type="number" inputmode="decimal" value="${esc(flt.min)}" oninput="fset('min',this.value)">`)}${fld("ถึงยอด",`<input type="number" inputmode="decimal" value="${esc(flt.max)}" oninput="fset('max',this.value)">`)}</div>`
- +`<div id="fres">${fresHTML()}</div></section>`}
+ +fld("ประเภทอาหาร",`<select onchange="fset('sub',this.value)"><option value="">ทั้งหมด</option><option value="-"${flt.sub=="-"?" selected":""}>ไม่ระบุ</option>${subTypes().map(function(n){return`<option${flt.sub==n?" selected":""}>${esc(n)}</option>`}).join("")}</select>`)+`<div id="fres">${fresHTML()}</div></section>`}
 /* ---- แก้ไขได้ทุกช่อง ---- */
 function txById(id){return S.tx.filter(function(x){return x.id==id})[0]}
 function editTx(id){openSheet("tedit",id)}
@@ -857,6 +863,7 @@ function saveEdit(){var t=txById(sheet&&sheet.a);if(!t){closeSheet();return}
  if(edKind=="in"){t.type="in";delete t.debt;t.cat=gv("e-cat")||"อื่นๆ"}
  else{delete t.type;if(nd){t.debt=nd.id;t.cat="จ่ายหนี้";nd.bal=Math.max(0,nd.bal-amt);if(!t.note||t.note==oldName)t.note=nd.name}else{delete t.debt;t.cat=gv("e-cat")||"อื่นๆ"}}
  if(t.to&&t.cat!="จ่ายหนี้")learn({to:t.to,cat:t.cat,debt:t.debt||0});
+ var sv=gv("e-sub");if(t.type=="in"||t.debt){delete t.sub;delete t.subm}else if(sv){t.sub=sv;t.subm=1;var lc=document.getElementById("e-learn");if(lc&&lc.checked&&t.note)addLib(t.note,sv,true)}else{delete t.subm;applySub(t)}
  qAdd({a:"upsert",id:String(t.id),row:txRowData(t)});if(od||nd)syncDebts();save();sheet=null;render();toast("แก้ไขรายการแล้ว")}
 
 /* ---- v16: รอบเงินเดือน (ตัดยอดเมื่อเงินเดือนเข้า แล้วจัดสรรเป็นเงินใช้จ่ายรายวัน) ---- */
@@ -1014,7 +1021,7 @@ function buildTables(){
  T["ตารางรายวัน"]=calRows();
  T["รอบเงินเดือน"]=cyRows();
  T["สรุปรายสัปดาห์"]=[["สัปดาห์เริ่ม","ถึง","ใช้จ่าย","งบสัปดาห์","จ่ายหนี้","รายรับ","จำนวนรายการ"]].concat(wkRows());
-  T["รายการละเอียด"]=[["วันที่","เวลา","จ่ายให้ใคร","ค่าอะไร","หมวด","จำนวน","ประเภท","เลขอ้างอิง"]].concat(S.tx.slice().sort(function(a,b){return(b.date+(b.time||"")).localeCompare(a.date+(a.time||""))}).map(function(t){return[t.date,t.time||"",t.to||"",t.note||"",t.cat,t.amt,txType(t),t.ref?"'"+t.ref:""]}));
+  T["รายการละเอียด"]=[["วันที่","เวลา","จ่ายให้ใคร","ค่าอะไร","หมวด","จำนวน","ประเภท","เลขอ้างอิง","ประเภทอาหาร"]].concat(S.tx.slice().sort(function(a,b){return(b.date+(b.time||"")).localeCompare(a.date+(a.time||""))}).map(function(t){return[t.date,t.time||"",t.to||"",t.note||"",t.cat,t.amt,txType(t),t.ref?"'"+t.ref:"",t.sub||""]}));
  T["ของใช้ที่ต้องซื้อ"]=[["เดือน","รายการ","ราคาประมาณ","สถานะ","จ่ายจริง","วันที่ซื้อ"]].concat((S.shop||[]).map(function(x){return["'"+x.m,x.name,x.est||0,x.done?"ซื้อแล้ว":"ยังไม่ซื้อ",x.paid||"",x.date?"'"+x.date:""]}));
  T["ปุ่มลัด"]=[["ชื่อ","ราคา","หมวด"]].concat((S.quick||[]).map(function(x){return[x.name,x.amt,x.cat]}));
  T["สรุปเดือน"]=[["เดือน","ชื่อเดือน","รายได้","ยกยอดมา","รายจ่ายประจำ","จ่ายหนี้","ใช้จ่าย(รวมออม)","ออม","เหลือ","หนี้คงเหลือ"]].concat(Object.keys(S.hist||{}).sort().map(function(k){var h=S.hist[k];return["'"+k,mname(k),h.inc,h.carry,h.fx,h.commit,h.spent,h.saved,h.left,h.debt]}));
@@ -1071,6 +1078,7 @@ function addTx(amt,c,note,date,debt,type,x){
  if(!(amt>0))return;
  var inc=type=="in",t={id:Date.now()+Math.random(),date:date||today(),amt:amt,cat:debt?"จ่ายหนี้":c,note:note||""},dn="";
  if(inc)t.type="in";if(x){if(x.time)t.time=x.time;if(x.to)t.to=x.to;if(x.ref)t.ref=x.ref}
+ if(x&&x.sub){t.sub=x.sub;t.subm=1}else applySub(t);
  if(!t.time&&t.date==today()){var nw=new Date();t.time=String(nw.getHours()).padStart(2,"0")+":"+String(nw.getMinutes()).padStart(2,"0")}
  if(debt){var d=S.debts.filter(function(x){return x.id==debt})[0];if(d){t.debt=debt;d.bal=Math.max(0,d.bal-amt);t.note=d.name;dn=d.name}}
  S.tx.unshift(t);qAdd({a:"upsert",id:String(t.id),row:txRowData(t)});if(t.debt)syncDebts();checkCele(t);save();render();
@@ -1133,7 +1141,7 @@ function sheetHTML(c){
  +`<div class="g2">${fld("วันที่",`<input id="e-date" type="date" value="${esc(x.date)}">`)}${fld("เวลา",`<input id="e-time" type="time" value="${esc(x.time||"")}">`)}</div>`
  +fld("จ่ายให้ใคร / ได้รับจาก",`<input id="e-to" value="${esc(x.to||"")}">`)+fld("ค่าอะไร / รายละเอียด",`<input id="e-note" value="${esc(x.note||"")}">`)
  +`<div class="g2">${fld("หมวด",`<select id="e-cat">${edCatOpts(edKind,x.cat)}</select>`)}<div id="e-debtw"${edKind=="in"?' style="display:none"':""}>${fld("จ่ายหนี้ให้",`<select id="e-debt"><option value="0">ไม่ใช่จ่ายหนี้</option>${S.debts.map(function(d){return`<option value="${d.id}"${d.id==x.debt?" selected":""}>${esc(d.name)}</option>`}).join("")}</select>`)}</div></div>`
- +`<button class="btn" onclick="saveEdit()">บันทึก</button><button class="btn t" style="width:100%" onclick="sheet=null;delTx(${x.id})">ลบรายการนี้</button>`}
+ +fld("ประเภทอาหาร",`<select id="e-sub"><option value="">อัตโนมัติจากคลังคำ${x.sub&&!x.subm?" ("+esc(x.sub)+")":""}</option>${subTypes().map(function(n){return`<option${x.subm&&x.sub==n?" selected":""}>${esc(n)}</option>`}).join("")}</select>`)+`<label class="cwn" style="margin:-4px 0 16px"><input type="checkbox" id="e-learn" checked><span>จำคำในรายละเอียดนี้ไว้ในคลังคำ (เมื่อเลือกประเภทเอง)</span></label>`+`<button class="btn" onclick="saveEdit()">บันทึก</button><button class="btn t" style="width:100%" onclick="sheet=null;delTx(${x.id})">ลบรายการนี้</button>`}
  if(t=="bud"){var B=S.bud||{};ti="งบคงเหลือ";b=fld("เงินที่เหลือใช้ได้ตอนนี้ (บาท)",`<input id="bud-amt" type="number" inputmode="decimal" value="${B.amt==null?"":B.amt}" placeholder="เช่น 3500" oninput="this.classList.remove('err');document.getElementById('bud-amt-e').textContent=''">`,"bud-amt-e")+fld("วันเงินเดือนออก (เว้นว่าง = นับถึงสิ้นเดือน)",`<input id="bud-pay" type="number" inputmode="numeric" min="1" max="28" value="${B.pay||""}" placeholder="เช่น 25">`)+`<p class="sub">แอปหักเฉพาะรายจ่ายทั่วไปที่บันทึกหลังจากนี้ (ไม่รวมจ่ายหนี้และเงินออม) แล้วหารเฉลี่ยให้ทุกวัน</p><button class="btn" onclick="saveBud()">บันทึกงบ</button>`+(B.amt!=null?`<button class="btn t" style="width:100%" onclick="clearBud()">ล้างงบ</button>`:"")}
  return`<div class="ov" onclick="closeSheet()"><div class="sh" onclick="event.stopPropagation()" role="dialog" aria-modal="true" aria-label="${esc(ti)}"><div class="hd"><h3>${esc(ti)}</h3><button class="ib" aria-label="ปิด" onclick="closeSheet()">${ic("x",22)}</button></div>${b}</div></div>`}
 /* ---- charts ---- */
@@ -1215,9 +1223,9 @@ function log(){
  if(fltOpen&&!pend)return h+searchCard();
  if(bi)h+=`<div class="bchip span2${bi.todayLeft<0?" over":""}">${bi.todayLeft<0?`วันนี้เกินงบ ${f(-bi.todayLeft)} ฿`:`วันนี้เหลือ <b>${f(bi.todayLeft)} ฿</b>`} · เฉลี่ยวันละ ${f(Math.max(0,bi.per))} ฿</div>`;
  h+=wkChip();
- if(pend)h+=`<section class="card pend span2"><h2>ตรวจก่อนบันทึก</h2>`+(pend.dup?`<div class="note" role="alert"><p>สลิปนี้ดูเหมือนเคยบันทึกแล้ว ตรวจก่อนบันทึกซ้ำ</p></div>`:"")+(pend.warn||[]).map(function(x){return`<div class="note" role="alert"><p>${esc(x)}</p></div>`}).join("")+`<p class="sub" style="margin-bottom:12px">${useAI()?"อ่านด้วย Claude":"อ่านด้วย OCR ในเครื่อง ตัวเลขอาจคลาดเคลื่อน"} ตรวจให้ถูกก่อนบันทึก${pend.learned?" · หมวดนี้จำจากครั้งก่อน":""}</p><div class="g2">${fld("จำนวนเงิน",`<input type="number" inputmode="decimal" value="${pend.amt}" oninput="pf('amt',this.value)">`)}${fld("วันที่",`<input type="date" value="${pend.date}" oninput="pf('date',this.value)">`)}</div><div class="g2">${fld("เวลา",`<input type="time" value="${esc(pend.time)}" oninput="pf('time',this.value)">`)}${fld("จ่ายให้ใคร",`<input value="${esc(pend.to)}" oninput="pf('to',this.value)">`)}</div>${fld("ค่าอะไร / รายละเอียด",`<input value="${esc(pend.note)}" placeholder="เช่น ค่าข้าว ค่าไฟ" oninput="pf('note',this.value)">`)}<div class="g2">${fld("หมวด",`<select onchange="pf('cat',this.value)">${CATS.map(function(c){return`<option${c==pend.cat?" selected":""}>${c}</option>`}).join("")}</select>`)}${fld("จ่ายหนี้ให้",`<select onchange="pf('debt',this.value)"><option value="0">ไม่ใช่จ่ายหนี้</option>${S.debts.map(function(d){return`<option value="${d.id}"${d.id==pend.debt?" selected":""}>${esc(d.name)}</option>`}).join("")}</select>`)}</div>${pend.raw?`<details style="margin:8px 0"><summary class="sub">ดูข้อความที่ OCR อ่านได้</summary><pre class="sub" style="white-space:pre-wrap">${esc(pend.raw)}</pre></details>`:""}<div class="row2"><button class="btn" onclick="okPend()">บันทึก</button><button class="btn s" onclick="pend=null;render()">ยกเลิก</button></div></section>`;
+ if(pend)h+=`<section class="card pend span2"><h2>ตรวจก่อนบันทึก</h2>`+(pend.dup?`<div class="note" role="alert"><p>สลิปนี้ดูเหมือนเคยบันทึกแล้ว ตรวจก่อนบันทึกซ้ำ</p></div>`:"")+(pend.warn||[]).map(function(x){return`<div class="note" role="alert"><p>${esc(x)}</p></div>`}).join("")+`<p class="sub" style="margin-bottom:12px">${useAI()?"อ่านด้วย Claude":"อ่านด้วย OCR ในเครื่อง ตัวเลขอาจคลาดเคลื่อน"} ตรวจให้ถูกก่อนบันทึก${pend.learned?" · หมวดนี้จำจากครั้งก่อน":""}</p><div class="g2">${fld("จำนวนเงิน",`<input type="number" inputmode="decimal" value="${pend.amt}" oninput="pf('amt',this.value)">`)}${fld("วันที่",`<input type="date" value="${pend.date}" oninput="pf('date',this.value)">`)}</div><div class="g2">${fld("เวลา",`<input type="time" value="${esc(pend.time)}" oninput="pf('time',this.value)">`)}${fld("จ่ายให้ใคร",`<input value="${esc(pend.to)}" oninput="pf('to',this.value)">`)}</div>${fld("ค่าอะไร / รายละเอียด",`<input value="${esc(pend.note)}" placeholder="เช่น ค่าข้าว ค่าไฟ" oninput="pf('note',this.value)">`)}<div class="g2">${fld("หมวด",`<select onchange="pf('cat',this.value)">${CATS.map(function(c){return`<option${c==pend.cat?" selected":""}>${c}</option>`}).join("")}</select>`)}${fld("จ่ายหนี้ให้",`<select onchange="pf('debt',this.value)"><option value="0">ไม่ใช่จ่ายหนี้</option>${S.debts.map(function(d){return`<option value="${d.id}"${d.id==pend.debt?" selected":""}>${esc(d.name)}</option>`}).join("")}</select>`)}</div>${fld("ประเภทอาหาร (ถ้าเป็นอาหาร)",`<select onchange="pf('sub',this.value)"><option value="">อัตโนมัติจากคลังคำ${(function(){var m=subMatch((pend.note||"")+" "+(pend.to||""));return m?" → "+esc(m.t):""})()}</option>${subTypes().map(function(n){return`<option${pend.sub==n?" selected":""}>${esc(n)}</option>`}).join("")}</select>`)}${pend.raw?`<details style="margin:8px 0"><summary class="sub">ดูข้อความที่ OCR อ่านได้</summary><pre class="sub" style="white-space:pre-wrap">${esc(pend.raw)}</pre></details>`:""}<div class="row2"><button class="btn" onclick="okPend()">บันทึก</button><button class="btn s" onclick="pend=null;render()">ยกเลิก</button></div></section>`;
  if(kind!="in")h+=quickCard();
- h+=`<section class="card"><div class="seg" role="group" aria-label="ประเภท"><button class="${kind=="out"?"on":""}" onclick="setKind('out')">รายจ่าย</button><button class="${kind=="in"?"on":""}" onclick="setKind('in')">รายรับ</button></div><div style="height:16px"></div>`+fld("จำนวนเงิน (บาท)",`<input id="amt" class="amt" type="number" inputmode="decimal" placeholder="0" onkeydown="enter(event)" oninput="this.classList.remove('err');document.getElementById('amt-e').textContent=''">`,"amt-e")+fld("รายละเอียด (ไม่บังคับ)",`<input id="note" placeholder="${kind=='in'?'เช่น OT วันศุกร์':'เช่น ข้าวกลางวัน'}" autocomplete="off" onkeydown="enter(event)">`)+`<div class="lb">หมวด</div><div class="chips">${(kind=="in"?INCATS:CATS).map(function(c){return`<button class="chip cc${c==cat?" on":""}" data-c="${c}" onclick="setCat(this.dataset.c)">${c}</button>`}).join("")}</div><button class="btn" onclick="quick()">${kind=="in"?"บันทึกรายรับ":"บันทึก"}</button>`+(kind=="in"?"":mdet("bulk","วางหลายรายการพร้อมกัน",`<textarea id="bulk" rows="4" placeholder="ข้าว 60&#10;ค่ารถ 40"></textarea><button class="btn s sm" onclick="bulk()">เพิ่มทั้งหมด</button>`))+`</section>`;
+ h+=`<section class="card"><div class="seg" role="group" aria-label="ประเภท"><button class="${kind=="out"?"on":""}" onclick="setKind('out')">รายจ่าย</button><button class="${kind=="in"?"on":""}" onclick="setKind('in')">รายรับ</button></div><div style="height:16px"></div>`+fld("จำนวนเงิน (บาท)",`<input id="amt" class="amt" type="number" inputmode="decimal" placeholder="0" onkeydown="enter(event)" oninput="this.classList.remove('err');document.getElementById('amt-e').textContent=''">`,"amt-e")+fld("รายละเอียด (ไม่บังคับ)",`<input id="note" placeholder="${kind=='in'?'เช่น OT วันศุกร์':'เช่น ข้าวกลางวัน'}" autocomplete="off" oninput="subHint()" onkeydown="enter(event)">`)+`<p class="sub" id="subhint" aria-live="polite" style="margin:-6px 0 14px"></p><div class="lb">หมวด</div><div class="chips">${(kind=="in"?INCATS:CATS).map(function(c){return`<button class="chip cc${c==cat?" on":""}" data-c="${c}" onclick="setCat(this.dataset.c)">${c}</button>`}).join("")}</div><button class="btn" onclick="quick()">${kind=="in"?"บันทึกรายรับ":"บันทึก"}</button>`+(kind=="in"?"":mdet("bulk","วางหลายรายการพร้อมกัน",`<textarea id="bulk" rows="4" placeholder="ข้าว 60&#10;ค่ารถ 40"></textarea><button class="btn s sm" onclick="bulk()">เพิ่มทั้งหมด</button>`))+`</section>`;
  if(kind=="in"){}else if(busy)h+=`<section class="card"><div class="busy" role="status"><span class="spin"></span><div><b>กำลังอ่านสลิป…</b><p class="sub">ใช้เวลาประมาณ 5–20 วินาที (ครั้งแรกนานกว่านั้น ต้องโหลดตัวอ่านภาษาไทย)</p></div></div></section>`;
  else h+=`<section class="card"><h2>สแกนสลิป</h2>`+(msg?`<div class="note" role="alert"><p>${esc(msg)}</p><div class="row2">${lastFile?`<button class="btn sm" onclick="retryScan()">ลองอีกครั้ง</button>`:""}<button class="btn s sm" onclick="msg='';render()">ปิด</button></div></div>`:"")+`<p class="sub" style="margin-bottom:12px">เลือกรูปสลิป แล้วตรวจตัวเลขก่อนบันทึก</p><button class="btn s" onclick="document.getElementById('file').click()">${ic("camera")}เลือกรูปสลิป</button></section>`;
  var m=sortTx(monthTx());
@@ -1263,7 +1271,7 @@ function stat(){
  ms.forEach(function(m){mx=Math.max(mx,m.inc,m.sp,m.dp,m.sv);tdp+=m.dp;tsv+=m.sv;tsp+=m.sp;if(m.sp>0)n++});
  var S4=[["บันทึกต่อเนื่อง",st.cur+" วัน","สูงสุด "+st.best+" วัน"],["จ่ายหนี้ 6 เดือน",f(tdp)+" ฿",""],["ออม 6 เดือน",f(tsv)+" ฿",""],["ใช้จ่ายเฉลี่ย/เดือน",f(n?tsp/n:0)+" ฿",""]];
  var h=closeBanner()+calCard()+monthDetail()+`<section class="card span2"><div class="g2 stg">${S4.map(function(x){return`<div class="st"><span>${x[0]}</span><b class="num">${x[1]}</b>${x[2]?`<small>${x[2]}</small>`:""}</div>`}).join("")}</div></section>`;
- h+=weekCard()+timeCard()+payeeCard();
+ h+=weekCard()+foodCard()+timeCard()+payeeCard();
  h+=`<section class="card"><h2>6 เดือนย้อนหลัง</h2>${barChart(ms,mx)}<p class="sub">* รายได้เดือนที่ยังไม่ปิดประมาณจากเงินเดือนปัจจุบัน</p></section>`;
  var cl=ms.filter(function(m){return S.hist[m.k]&&S.hist[m.k].debt!=null});
  h+=`<section class="card"><h2>ปิดเดือน</h2>`+(cl.length>=2?`<div class="big2 num" style="color:var(--pri)">หนี้ลดลง ${f(S.hist[cl[0].k].debt-S.hist[cl[cl.length-1].k].debt)} ฿</div><p class="sub" style="margin-bottom:12px">จาก ${mname(cl[0].k)} ถึง ${mname(cl[cl.length-1].k)}</p>`:"")+`<p class="sub" style="margin-bottom:16px">สรุปเดือนนี้ และยกยอดเงินเหลือ (หรือที่ขาด) ไปเดือนหน้า</p><button class="btn" onclick="closeMonth(mk())">ปิดเดือนนี้</button></section>`;
@@ -1280,12 +1288,12 @@ function sets(){
  var cbT=0;CATS.forEach(function(c){cbT+=(S.cb||{})[c]||0});
  var cbB=`<p class="sub">ตั้งงบต่อเดือนของแต่ละหมวด ใส่ 0 = ไม่จำกัด แอปจะเตือนเมื่อใช้ถึง 80%</p><div class="g2" style="margin-top:12px">${CATS.map(function(c){return fld(c,`<input type="number" inputmode="decimal" placeholder="0" value="${(S.cb||{})[c]||""}" onchange="setCb('${c}',this.value)">`)}).join("")}</div>`;
  cbB+=`<h2 style="margin:24px 0 8px">งบรายสัปดาห์ (จันทร์–อาทิตย์)</h2><p class="sub">ใส่ 0 = ไม่จำกัด แอปเตือนเมื่อใช้ถึง 80% และเมื่อเกินกรอบ นับเฉพาะรายจ่ายทั่วไป (ไม่รวมจ่ายหนี้และเงินออม)</p><div style="margin-top:12px">${fld("งบรวมต่อสัปดาห์",`<input type="number" inputmode="decimal" placeholder="0" value="${WB().tot||""}" onchange="setWb('tot',this.value)">`)}</div><div class="g2">${CATS.map(function(c){return fld(c,`<input type="number" inputmode="decimal" placeholder="0" value="${WB().cat[c]||""}" onchange="setWb('${c}',this.value)">`)}).join("")}</div>`;
- var B={inc:inc,fixed:fixed,debts:dts,cb:cbB,quick:quickSet(),sheet:shCard(),scan:scanB,bk:bk};
+ var B={inc:inc,fixed:fixed,debts:dts,cb:cbB,quick:quickSet(),sheet:shCard(),scan:scanB,lib:libPage(),bk:bk};
  if(sub&&B[sub])return`<section class="card span2">${B[sub]}</section>`;
  var row=function(id,icn,t,sm){return`<button class="mi" onclick="setSub('${id}')"><span class="mic">${ic(icn,20)}</span><span class="ml"><b>${t}</b>${sm?`<small>${sm}</small>`:""}</span>${ic("chev",18)}</button>`},cur=S.theme||"auto";
  var h=`<section class="card span2"><h2>โหมดการแสดงผล</h2><div class="seg3" role="group" aria-label="โหมดการแสดงผล">${[["auto","อัตโนมัติ","auto"],["light","สว่าง","sun"],["dark","มืด","moon"]].map(function(x){return`<button class="${cur==x[0]?"on":""}" onclick="setTheme('${x[0]}')">${ic(x[2],18)}${x[1]}</button>`}).join("")}</div></section>`;
  h+=`<div><h2 class="gt">ข้อมูลการเงิน</h2><div class="menu">`+row("inc","wallet","รายได้",`เงินเดือน ${f(S.salary)} ฿`)+row("fixed","home","ค่าห้องและรายจ่ายประจำ",`รวม ${f(fxT)} ฿ ต่อเดือน`)+row("debts","card","บัตรและหนี้",`${S.debts.length} บัญชี`)+row("cb","tag","งบแยกหมวดและรายสัปดาห์",(cbT>0?`รวม ${f(cbT)} ฿ ต่อเดือน`:"ยังไม่ตั้ง")+(WB().tot>0?` · สัปดาห์ ${f(WB().tot)} ฿`:""))+`</div></div>`;
- h+=`<div><h2 class="gt">ตัวช่วยบันทึก</h2><div class="menu">`+row("quick","bolt","ปุ่มลัด",`${S.quick.length} ปุ่ม`)+row("scan","camera","สแกนสลิป",useAI()?"ใช้ Claude":"OCR ในเครื่อง (ไม่ใช้ AI)")+`</div></div>`;
+ h+=`<div><h2 class="gt">ตัวช่วยบันทึก</h2><div class="menu">`+row("quick","bolt","ปุ่มลัด",`${S.quick.length} ปุ่ม`)+row("scan","camera","สแกนสลิป",useAI()?"ใช้ Claude":"OCR ในเครื่อง (ไม่ใช้ AI)")+row("lib","tag","คลังคำจัดประเภทอาหาร",`คำของคุณ ${(S.lib||[]).length} คำ`)+`</div></div>`;
  h+=`<div><h2 class="gt">ข้อมูล</h2><div class="menu">`+row("sheet","cloud","ซิงก์ Google Sheet",esc(S.shMsg||"ยังไม่ได้เชื่อมต่อ"))+row("bk","download","สำรองและกู้ข้อมูล","")+`</div></div>`;
  return h}
 function render(){
@@ -1307,7 +1315,7 @@ function header(){
  var pq=((S.q||[]).length||S.dirty)&&S.sh&&S.sh.url?`<span class="sync">รอซิงก์</span>`:"";
  return`<div class="tl">${back}<div><h1>${T[0]}</h1>${T[1]?`<p class="sub">${T[1]}</p>`:""}</div></div><div class="tr">${pq}${tab=="set"?"":`<button class="ib gear" aria-label="ตั้งค่า" onclick="setTab('set')">${ic("gear",22)}</button>`}</div>`}
 function txRow(t){var inn=t.type=="in",m=t.note||t.to||t.cat;
- return`<div class="li tx tap" role="button" tabindex="0" aria-label="แก้ไข ${esc(m)} ${f(t.amt)} บาท" onclick="editTx(${t.id})" onkeydown="if(event.key==='Enter')editTx(${t.id})"><span class="av${inn?" in":t.debt?" dbt":""}" aria-hidden="true">${ce(t.cat)}</span><span class="l">${esc(m)}<small>${t.date.slice(8)}/${t.date.slice(5,7)}${t.time?" "+esc(t.time):""} · ${esc(t.cat)}${t.to&&t.note&&t.to!=t.note?" · → "+esc(t.to):""}</small></span><span class="v${inn?" pos":t.debt?" neg":""}">${inn?"+":"−"}${f(t.amt)}</span></div>`}
+ return`<div class="li tx tap" role="button" tabindex="0" aria-label="แก้ไข ${esc(m)} ${f(t.amt)} บาท" onclick="editTx(${t.id})" onkeydown="if(event.key==='Enter')editTx(${t.id})"><span class="av${inn?" in":t.debt?" dbt":""}" aria-hidden="true">${t.sub?se(t.sub):ce(t.cat)}</span><span class="l">${esc(m)}<small>${t.date.slice(8)}/${t.date.slice(5,7)}${t.time?" "+esc(t.time):""} · ${esc(t.cat)}${t.sub?" › "+esc(t.sub):""}${t.to&&t.note&&t.to!=t.note?" · → "+esc(t.to):""}</small></span><span class="v${inn?" pos":t.debt?" neg":""}">${inn?"+":"−"}${f(t.amt)}</span></div>`}
 function qaBtn(i,l,fn,bd){return`<button class="qb" onclick="${fn}"><span class="qi">${ic(i,22)}${bd?`<i class="bdg">${bd}</i>`:""}</span><span>${l}</span></button>`}
 function fabScan(){document.getElementById("file").click();sheet=null;goLog("out")}
 function fabShop(){sheet=null;logView="shop";setTab("log");setTimeout(function(){var n=document.getElementById("sn");if(n)n.focus()},80)}
@@ -1394,12 +1402,12 @@ function calData(k){var mb=calMB(k),dim=new Date(+k.slice(0,4),+k.slice(5),0).ge
  for(var d=1;d<=dim;d++){var ds=k+"-"+pad2(d),sp=by[ds]||0,bs=calBase(ds,mb);days.push({d:d,ds:ds,sp:sp,bs:bs,v:bs-sp,n:cn[ds]||0,dow:(new Date(+k.slice(0,4),+k.slice(5)-1,d).getDay()+6)%7})}
  return{mb:mb,days:days}}
 function calCard(){
- var now=new Date(),k=keyOf(now.getFullYear(),now.getMonth()+calOff),D=calData(k),td=today(),w5=calWk5,cols=w5?5:7,dec=w5;
+ var now=new Date(),k=keyOf(now.getFullYear(),now.getMonth()+calOff),D=calData(k),td=today(),w5=false,cols=7,dec=false;
  var src=S.cyc&&S.cyc.items?"ตามรอบเงินเดือน":S.bud&&S.bud.amt!=null?"ตามงบคงเหลือ":"เงินเดือนหักรายจ่ายประจำและหนี้ ÷ จำนวนวัน";
  var past=D.days.filter(function(x){return x.ds<=td}),tot=D.days.reduce(function(a,x){return a+x.sp},0),over=past.filter(function(x){return x.v<0}).length,sav=past.filter(function(x){return x.v>=0&&x.n>0}).length;
  var worst=past.slice().sort(function(a,b){return a.v-b.v})[0];
  var h=`<section class="card span2"><div class="wkh"><button class="ib" aria-label="เดือนก่อนหน้า" onclick="calSet('off',-1)">${ic("back",22)}</button><div><b>${mname(k)}</b><small class="sub" style="display:block">${calMode=="bal"?"คงเหลือ/เกินจากงบรายวัน":"ยอดใช้จ่ายจริงรายวัน"}</small></div><button class="ib" aria-label="เดือนถัดไป" onclick="calSet('off',1)"${calOff>=1?" disabled":""} style="transform:scaleX(-1)${calOff>=1?";opacity:.3":""}">${ic("back",22)}</button></div>`;
- h+=`<div class="g2" style="margin-bottom:14px"><div class="seg" role="group" aria-label="แสดงค่า"><button class="${calMode=="bal"?"on":""}" onclick="calSet('mode','bal')">คงเหลือ</button><button class="${calMode=="sp"?"on":""}" onclick="calSet('mode','sp')">ใช้จริง</button></div><div class="seg" role="group" aria-label="จำนวนวัน"><button class="${w5?"on":""}" onclick="calSet('wk',1)">จ.–ศ.</button><button class="${w5?"":"on"}" onclick="calSet('wk',0)">7 วัน</button></div></div>`;
+ h+=`<div class="seg" role="group" aria-label="แสดงค่า" style="margin-bottom:14px"><button class="${calMode=="bal"?"on":""}" onclick="calSet('mode','bal')">คงเหลือ / เกินงบ</button><button class="${calMode=="sp"?"on":""}" onclick="calSet('mode','sp')">ยอดใช้จริง</button></div>`;
  h+=`<div class="cal c${cols}" role="group" aria-label="ปฏิทินสรุปการใช้จ่าย">`+CALD.slice(0,cols).map(function(x){return`<span class="dw">${x}</span>`}).join("");
  var lead=D.days[0].dow,i;
  if(!w5||lead<5)for(i=0;i<Math.min(lead,cols);i++)h+=`<span></span>`;
@@ -1412,6 +1420,59 @@ function calCard(){
  h+=`<p class="sub" style="margin-top:10px"><span class="lgd ok"></span>ไม่เกินงบรายวัน <span class="lgd bad"></span>เกินงบ · ไอคอนจดบันทึก = มีรายการวันนั้น · วันที่ยังไม่ถึงแสดงงบที่ใช้ได้${w5&&wkEnd?` · เสาร์–อาทิตย์ใช้ไป ${f(wkEnd)} ฿ (ไม่แสดงในตาราง)`:""}</p><p class="sub">งบรายวัน: ${src}${worst&&worst.v<0?` · เกินมากสุดวันที่ ${worst.d} (${f(-worst.v)} ฿)`:""}</p></section>`;
  return h}
 function calRows(){var k=mk(),D=calData(k),r=[["วันที่","งบรายวัน","ใช้จริง","คงเหลือ/เกิน","จำนวนรายการ"]];D.days.forEach(function(x){r.push([x.ds,Math.round(x.bs*100)/100,x.sp,Math.round(x.v*100)/100,x.n])});return r}
+
+/* ---- v19: คลังคำจัดประเภทอาหาร (กระเพราไก่ → ข้าว, มะพร้าวปั่นนมสด → เครื่องดื่ม) ---- */
+var SUBE={"ข้าว":"🍚","ก๋วยเตี๋ยว/เส้น":"🍜","เครื่องดื่ม":"🥤","ขนม/ของหวาน":"🍰","ผลไม้":"🍉","วัตถุดิบ/ของสด":"🥬","ฟาสต์ฟู้ด/ของทอด":"🍔","เบเกอรี่/อาหารเช้า":"🥐"},LIBX=null,libQ="",FOODN=[];
+var DEFLIB={
+"ข้าว":"ข้าว,กระเพรา,กะเพรา,ผัดกระเพรา,ผัดกะเพรา,ผัดพริก,ผัดผัก,ผัดคะน้า,คะน้าหมูกรอบ,ตามสั่ง,กับข้าว,แกง,ต้มยำ,ต้มข่า,ต้มจืด,ต้มส้ม,ไข่เจียว,ไข่ดาว,ไข่ต้ม,ไข่พะโล้,พะโล้,ลาบ,น้ำตก,ส้มตำ,ตำไทย,ตำปู,ตำป่า,ตำ,ยำ,ไก่ย่าง,หมูย่าง,ปิ้งย่าง,หมูกระทะ,ชาบู,โจ๊ก,หมูแดง,หมูกรอบ,หมูกระเทียม,ปลาทอด,ปลานึ่ง,ทอดกระเทียม,ข้าวไก่ทอด,ซูชิ,ซาซิมิ,ไก่ทอดกระเทียม,เป็ดย่าง,ขาหมู,อาหารกล่อง,อาหารเที่ยง,อาหารเย็น,มื้อเที่ยง,มื้อเย็น,ข้าวกลางวัน,ข้าวเย็น,น้ำพริก,ปลาร้า,แจ่วฮ้อน,จิ้มจุ่ม,หม่าล่า,บุฟเฟ่ต์,บุฟเฟ่",
+"ก๋วยเตี๋ยว/เส้น":"ก๋วยเตี๋ยว,ก๊วยเตี๋ยว,เส้นใหญ่,เส้นเล็ก,เส้นหมี่,บะหมี่,หมี่,มาม่า,ราดหน้า,ผัดไทย,ผัดซีอิ๊ว,ผัดขี้เมา,สปาเก็ตตี้,พาสต้า,ราเมน,อุด้ง,เย็นตาโฟ,ก๋วยจั๊บ,ขนมจีน,เฝอ,สุกี้,วุ้นเส้น,ข้าวซอย,เกาเหลา,ต้มยำเส้น,น้ำตกเส้น,ก๋วยเตี๋ยวเรือ,หมี่กรอบ,หมี่ผัด,ผัดหมี่,ยำวุ้นเส้น,ขนมจีนน้ำยา",
+"เครื่องดื่ม":"กาแฟ,ชานม,ชาเย็น,ชาร้อน,ชาไทย,ชาเขียว,ชามะนาว,ชาดำ,โกโก้,นมสด,นมเย็น,นมชมพู,นมกล่อง,นมถั่วเหลือง,นม,น้ำเปล่า,น้ำอัดลม,โค้ก,เป๊ปซี่,เป็ปซี่,น้ำส้ม,น้ำผลไม้,น้ำมะนาว,น้ำแข็ง,มะพร้าวปั่น,มะพร้าวน้ำหอม,มะพร้าว,ปั่น,สมูทตี้,อเมริกาโน่,ลาเต้,คาปูชิโน่,มัทฉะ,เอสเปรสโซ่,โซดา,น้ำหวาน,เบียร์,เหล้า,ไวน์,เครื่องดื่ม,น้ำดื่ม,น้ำสมุนไพร,น้ำเต้าหู้,ไมโล,โอวัลติน,น้ำอ้อย,น้ำเก๊กฮวย,น้ำลำไย,น้ำแตงโม,น้ำฝรั่ง,เรดบูล,กระทิงแดง,คาราบาว,ลิปตัน,โออิชิ,อเมซอน,คาเฟ่,cafe,coffee,starbucks,สตาร์บัค,boba,ชานมไข่มุก,ไข่มุก,เฉาก๊วยนมสด,ชาตรามือ,อินทนิล,ทรูคอฟฟี่",
+"ขนม/ของหวาน":"ขนม,ไอติม,ไอศกรีม,เค้ก,คุกกี้,ช็อกโกแลต,ช็อคโกแลต,ลูกอม,หมากฝรั่ง,บัวลอย,ลอดช่อง,ข้าวเหนียวมะม่วง,เฉาก๊วย,โดนัท,ขนมถุง,เลย์,ป๊อกกี้,โอริโอ้,บราวนี่,ทาร์ต,พุดดิ้ง,วุ้น,ของหวาน,ขนมหวาน,ขนมไทย,ทองหยิบ,ฝอยทอง,ขนมครก,เต้าฮวย,น้ำแข็งใส,บิงซู,ครีมเปล่า,มันฝรั่งทอดกรอบ,ถั่ว,เม็ดมะม่วง,สาคู,ลูกชุบ,กล้วยบวชชี,ทับทิมกรอบ",
+"ผลไม้":"ผลไม้,แตงโม,มะม่วง,ส้ม,กล้วย,องุ่น,แอปเปิ้ล,ฝรั่ง,มะละกอ,สับปะรด,ทุเรียน,เงาะ,ลำไย,ลิ้นจี่,ชมพู่,แคนตาลูป,สตรอว์เบอร์รี่,สตรอเบอร์รี่,มังคุด,แก้วมังกร,ส้มโอ,พุทรา,ลองกอง,มะพร้าวอ่อน,ผลไม้รวม,ผลไม้ตัดแต่ง",
+"วัตถุดิบ/ของสด":"ไข่ไก่,ไข่เป็ด,ไข่,ผักสด,ผัก,หมูสับ,หมูชิ้น,หมูสามชั้น,เนื้อ,ไก่,หมู,ปลา,กุ้ง,ปลาหมึก,ข้าวสาร,น้ำตาล,น้ำปลา,ซีอิ๊ว,น้ำมันพืช,เกลือ,พริก,กระเทียม,หอม,มะนาว,เครื่องปรุง,เนื้อสัตว์,อาหารสด,ของสด,วัตถุดิบ,ตลาดสด,ตลาด,แป้ง,เส้นสด,เต้าหู้,เห็ด,หัวหอม,ขิง,ข่า,ตะไคร้,ใบกะเพรา,ผงปรุงรส,น้ำจิ้ม,ซอส,กะปิ,น้ำมันหอย,อาหารแช่แข็ง,ของกินเล่น,ทูน่า,ปลากระป๋อง,ไส้กรอก,แฮม,เบคอน",
+"ฟาสต์ฟู้ด/ของทอด":"ไก่ทอด,เฟรนช์ฟราย,เฟรนช์ฟรายส์,ฟรายส์,เบอร์เกอร์,พิซซ่า,ฮอทดอก,ฮอทดอก,แซนด์วิช,แซนวิช,เคเอฟซี,kfc,แมคโดนัลด์,mcdonald,เบอร์เกอร์คิง,burger king,ซับเวย์,subway,ไก่ป๊อป,นักเก็ต,ปีกไก่,ทอดมัน,กล้วยทอด,เทมปุระ,ลูกชิ้นทอด,ไส้กรอกทอด,เฮลโล,เดอะพิซซ่า,พิซซ่าฮัท,swensen,สเวนเซ่นส์,ไก่ย่างห้าดาว,ไก่ทอดเกาหลี,ไก่ชุบแป้ง,ของทอด,ทอดกรอบ,มันทอด,ลูกชิ้น,ชีสบอล",
+"เบเกอรี่/อาหารเช้า":"ขนมปัง,ครัวซองต์,ครัวซอง,โรตี,ปาท่องโก๋,ซาลาเปา,เบเกอรี่,bakery,ขนมปังปิ้ง,ไข่กระทะ,อาหารเช้า,มื้อเช้า,เวฟเฟิล,แพนเค้ก,ขนมปังโฮลวีท,เบเกิล,มัฟฟิน,ครัวซอง,ซาลาเปาไส้,ติ่มซำ,ติ๋มซำ,เกี๊ยวซ่า,ขนมจีบ,หมั่นโถว,ไข่ลวก,ข้าวโพดต้ม,มันเผา,เผือกต้ม"};
+var DEFL=[];Object.keys(DEFLIB).forEach(function(t){DEFLIB[t].split(",").forEach(function(k){k=k.trim();if(k)DEFL.push({k:k,t:t})})});
+function subTypes(){return Object.keys(SUBE).concat((S.subT||[]).map(function(x){return x.n}))}
+function se(t){if(SUBE[t])return SUBE[t];var c=(S.subT||[]).filter(function(x){return x.n==t})[0];return c?c.e:"🍽️"}
+function nk(s){return String(s||"").toLowerCase().replace(/[\s.,\-_()\/:'"]+/g,"").replace(/[\u0E48-\u0E4C]/g,"")}
+function libIdx(){if(LIBX)return LIBX;var u=[],d=[],cmp=function(p,q){return q.n.length-p.n.length};
+ (S.lib||[]).forEach(function(x){var n=nk(x.k);if(n)u.push({n:n,k:x.k,t:x.t,u:1})});DEFL.forEach(function(x){d.push({n:nk(x.k),k:x.k,t:x.t,u:0})});
+ u.sort(cmp);d.sort(cmp);LIBX=u.concat(d);return LIBX}
+function subMatch(text){var n=nk(text);if(!n)return null;var L=libIdx();for(var i=0;i<L.length;i++)if(n.indexOf(L[i].n)>=0)return L[i];return null}
+function applySub(t){if(t.subm||t.type=="in"||t.debt)return;
+ if(t.cat!="อาหาร"&&t.cat!="อื่นๆ"){delete t.sub;return}
+ var m=subMatch([t.note,t.to].join(" "));if(m){t.sub=m.t;if(t.cat=="อื่นๆ")t.cat="อาหาร"}else delete t.sub}
+function addLib(k,t,silent){k=String(k||"").trim();if(!k||!t)return false;if(!S.lib)S.lib=[];var n=nk(k);
+ S.lib=S.lib.filter(function(x){return nk(x.k)!=n});S.lib.unshift({k:k,t:t});LIBX=null;save();if(!silent)toast("เพิ่มในคลังคำแล้ว: "+k+" → "+t);return true}
+function subHint(){var e=document.getElementById("subhint"),n=document.getElementById("note");if(!e||!n)return;var m=kind=="in"?null:subMatch(n.value);e.textContent=m?"ประเภทอาหาร: "+se(m.t)+" "+m.t:""}
+function libTest(v){var e=document.getElementById("ltr");if(!e)return;var m=subMatch(v);e.textContent=!v.trim()?"":m?se(m.t)+" "+m.t+" (จากคำ \""+m.k+"\""+(m.u?" · คำของคุณ":"")+")":"ไม่พบในคลังคำ — เพิ่มคำนี้ได้ด้านล่าง"}
+function libAdd(){var k=gv("lk").trim(),t=gv("lty");if(!k){fieldErr("lk","ใส่คำที่จะจัดประเภทก่อน");return}addLib(k,t);render()}
+function libDel(i){if(!S.lib)return;S.lib.splice(i,1);LIBX=null;save();render()}
+function libQset(v){libQ=v;var e=document.getElementById("libl");if(e)e.innerHTML=libList()}
+function typeAdd(){var n=gv("tn").trim(),e=gv("te").trim()||"🍽️";if(!n){fieldErr("tn","ใส่ชื่อประเภทก่อน");return}if(subTypes().indexOf(n)>=0){fieldErr("tn","มีประเภทนี้อยู่แล้ว");return}if(!S.subT)S.subT=[];S.subT.push({n:n,e:e});save();render()}
+function typeDel(n){if(!confirm("ลบประเภท \""+n+"\"? คำในคลังและรายการที่ใช้ประเภทนี้จะกลับเป็นไม่ระบุ"))return;S.subT=(S.subT||[]).filter(function(x){return x.n!=n});S.lib=(S.lib||[]).filter(function(x){return x.t!=n});S.tx.forEach(function(t){if(t.sub==n){delete t.sub;delete t.subm}});LIBX=null;save();render()}
+function libRelabel(){var c=0;S.tx.forEach(function(t){if(t.subm||t.type=="in"||t.debt)return;var a=t.sub||"",ct=t.cat;applySub(t);if((t.sub||"")!=a||t.cat!=ct)c++});save();render();toast("จัดประเภทใหม่ "+c+" รายการ")}
+function libList(){var q=nk(libQ),h="",types=subTypes();
+ types.forEach(function(t){var us=[],ds=[];(S.lib||[]).forEach(function(x,i){if(x.t==t&&(!q||nk(x.k).indexOf(q)>=0))us.push([x,i])});DEFL.forEach(function(x){if(x.t==t&&(!q||nk(x.k).indexOf(q)>=0))ds.push(x)});
+  var totU=(S.lib||[]).filter(function(x){return x.t==t}).length,totD=DEFL.filter(function(x){return x.t==t}).length;
+  if(q&&!us.length&&!ds.length)return;
+  h+=`<details class="lg"${q||OPEN["lib"+t]?" open":""} ontoggle="OPEN['lib${t.replace(/'/g,"")}']=this.open"><summary><span>${se(t)} <b>${esc(t)}</b></span><small>${totU?totU+" คำของคุณ · ":""}${totD} มาตรฐาน</small></summary><div class="lcs">${us.map(function(p){return`<span class="lc u">${esc(p[0].k)}<button aria-label="ลบ ${esc(p[0].k)}" onclick="libDel(${p[1]})">×</button></span>`}).join("")}${ds.map(function(x){return`<span class="lc">${esc(x.k)}</span>`}).join("")}${(S.subT||[]).some(function(c){return c.n==t})?`<button class="btn t sm" style="color:var(--acc)" onclick="typeDel(${JSON.stringify(t).replace(/"/g,"&quot;")})">ลบประเภทนี้</button>`:""}</div></details>`});
+ return h||`<p class="sub">ไม่พบคำที่ค้นหา</p>`}
+function libPage(){var types=subTypes();
+ return`<p class="sub" style="margin-bottom:16px">ใช้จัดประเภทอาหารจาก "รายละเอียด" ที่บันทึก (และชื่อร้านจากสลิป) เช่น กระเพราไก่ → ข้าว, มะพร้าวปั่นนมสด → เครื่องดื่ม คำที่คุณเพิ่มมีลำดับก่อนคำมาตรฐานเสมอ ระบบไม่สนใจเว้นวรรคและวรรณยุกต์ (ปั่น/ปั้นถือว่าเหมือนกัน)</p>`
+ +fld("ทดสอบข้อความ",`<input id="lt" placeholder="เช่น มะพร้าวปั้นนมสด" autocomplete="off" oninput="libTest(this.value)">`)+`<p id="ltr" class="sub" style="min-height:22px;margin:-6px 0 14px" aria-live="polite"></p>`
+ +`<h2 style="margin:8px 0">เพิ่มคำใหม่</h2><div class="g2">${fld("คำในรายละเอียด",`<input id="lk" placeholder="เช่น กระเพราไก่" autocomplete="off" oninput="this.classList.remove('err');document.getElementById('lk-e').textContent=''">`,"lk-e")}${fld("ประเภท",`<select id="lty">${types.map(function(n){return`<option>${esc(n)}</option>`}).join("")}</select>`)}</div><button class="btn" onclick="libAdd()">เพิ่มในคลังคำ</button>`
+ +`<div class="row2" style="margin-top:12px"><button class="btn s" onclick="libRelabel()">จัดประเภทรายการเก่าใหม่ตามคลังคำ</button></div><p class="sub" style="margin-top:6px">รายการที่คุณเลือกประเภทเองจะไม่ถูกเปลี่ยน</p>`
+ +`<h2 style="margin:24px 0 8px">คลังคำทั้งหมด</h2>`+fld("ค้นหาคำ",`<input type="search" placeholder="พิมพ์เพื่อค้นหา" value="${esc(libQ)}" oninput="libQset(this.value)">`)+`<div id="libl">${libList()}</div>`
+ +`<h2 style="margin:24px 0 8px">เพิ่มประเภทของตัวเอง</h2><div class="g2">${fld("ชื่อประเภท",`<input id="tn" placeholder="เช่น อาหารสุนัข" autocomplete="off" oninput="this.classList.remove('err');document.getElementById('tn-e').textContent=''">`,"tn-e")}${fld("อีโมจิ",`<input id="te" placeholder="🍽️" maxlength="4">`)}</div><button class="btn s" onclick="typeAdd()">เพิ่มประเภท</button>`}
+function foodCard(){var l=rangeTx().filter(function(t){return t.cat=="อาหาร"}),g={},tot=sumA(l);
+ l.forEach(function(t){var k=t.sub||"ไม่ระบุ",o=g[k]||(g[k]={n:0,s:0});o.n++;o.s+=t.amt});
+ var ks=Object.keys(g).sort(function(a,b){return g[b].s-g[a].s});FOODN=ks;
+ var h=`<section class="card span2"><div class="sec"><h2>อาหารแยกประเภท</h2><button class="link2" onclick="setTab('set');setSub('lib')">คลังคำ</button></div>`+rangeSeg();
+ if(!l.length)return h+empty("ยังไม่มีรายจ่ายหมวดอาหาร","บันทึกพร้อมรายละเอียด เช่น กระเพราไก่ แอปจัดประเภทให้เอง")+`</section>`;
+ return h+ks.map(function(k,i){var p=pct(g[k].s,tot);return`<div class="li tap" role="button" tabindex="0" onclick="searchSub(${i})" style="flex-wrap:wrap;gap:6px 14px;border-bottom:0;padding:8px 0"><span class="av" aria-hidden="true">${k=="ไม่ระบุ"?"🍽️":se(k)}</span><span class="l">${esc(k)}<small>${g[k].n} รายการ · ${p}%</small></span><span class="v num">${f(g[k].s)} ฿</span><div class="bar" style="flex-basis:100%;margin:0"><i style="width:${p}%"></i></div></div>`}).join("")+`<p class="sub" style="margin-top:8px">แตะประเภทเพื่อดูรายการ · "ไม่ระบุ" คือรายละเอียดที่ยังไม่มีในคลังคำ</p></section>`}
+function searchSub(i){var k=FOODN[i];flt={q:"",cat:"อาหาร",kind:"",from:"",to:"",min:"",max:"",sub:k=="ไม่ระบุ"?"-":k};fltOpen=true;logView="form";setTab("log")}
 
 document.addEventListener("keydown",function(e){if(e.key=="Escape"&&sheet)closeSheet()});
 applyTheme();
