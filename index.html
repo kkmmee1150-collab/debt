@@ -737,24 +737,31 @@ function monthDetail(){
  return h}
 function spentByDay(){var p={};monthTx().forEach(function(t){if(isOut(t)){var d=+t.date.slice(8);p[d]=(p[d]||0)+t.amt}});return p}
 /* ตารางงบรายวันทั้งเดือน (แบบปฏิทิน) */
+var calK=null;
+function moveCal(i){var k=calK||mk(),x=iso(new Date(+k.slice(0,4),+k.slice(5)-1+i,1)).slice(0,7);calK=x>=mk()?null:x;render()}
 function monthTable(c,b){
-  var n=new Date(),now=n.getDate(),y=n.getFullYear(),m=n.getMonth(),per=spentByDay(),cum=0,cells="",det="",
+  var k=calK||mk(),cur=k==mk(),list=monthTx(k).filter(function(t){return t.type!="in"});
+  var y=+k.slice(0,4),m=+k.slice(5)-1,dim=new Date(y,m+1,0).getDate(),now=cur?new Date().getDate():99,per={},cum=0,cells="",det="",
     pool=c.inc-c.fx-c.commit,st=per[now]||0,td=b?b.per:(c.left+st)/c.days,
     nextN=(b?b.days:c.days)-1,next=nextN>0?Math.max(0,(b?b.rem:c.left)/nextN):0;
+  list.forEach(function(t){if(isOut(t)){var x=+t.date.slice(8);per[x]=(per[x]||0)+t.amt}});
   ["อา","จ","อ","พ","พฤ","ศ","ส"].forEach(function(x){cells+=`<div style="text-align:center;font-size:12px;opacity:.6">${x}</div>`});
   for(var i=new Date(y,m,1).getDay();i>0;i--)cells+="<div></div>";
-  for(var d=1;d<=c.dim;d++){
+  for(var d=1;d<=dim;d++){
     var u=per[d]||0,a=null;
-    if(d<now){if(!b)a=(pool-cum)/(c.dim-d+1)}else if(d==now)a=td;else if(d-now<=nextN)a=next;
+    if(cur){if(d<now){if(!b)a=(pool-cum)/(dim-d+1)}else if(d==now)a=td;else if(d-now<=nextN)a=next}
     cum+=u;
     var left=a==null||d>now?null:a-u,over=left!=null&&left<0,
       al=a==null?"–":f(Math.max(0,a)),
-      items=monthTx().filter(function(t){return isOut(t)&&+t.date.slice(8)==d}).map(function(t){return`<div class="li"><span class="l">${esc(t.note||t.cat)}</span><span class="v">${f(t.amt)}</span></div>`}).join("");
-    cells+=`<button type="button" onclick="showDay(${d})" aria-label="วันที่ ${d} ใช้ได้ ${al} ใช้ไป ${f(u)}" style="min-width:0;min-height:62px;padding:4px 0;border-radius:10px;cursor:pointer;font:inherit;color:inherit;background:transparent;border:${d==now?"2px solid var(--pri)":"1px solid var(--g2)"}"><span style="display:block;font-size:11px;opacity:.6">${d}</span><span class="num" style="display:block;font-size:11px;${d>now?"opacity:.7":"opacity:.55"}">${al}</span><b class="num" style="display:block;font-size:12px;color:${over?"var(--acc)":"var(--pri)"}">${d>now&&!u?"&nbsp;":"−"+f(u)}</b></button>`;
+      day=list.filter(function(t){return +t.date.slice(8)==d}),dp=day.reduce(function(q,t){return q+(t.debt?t.amt:0)},0),
+      items=day.map(function(t){return`<div class="li"><span class="l">${esc(t.note||t.cat)}${t.debt?"<small>จ่ายหนี้ · ไม่นับในงบรายวัน</small>":""}</span><span class="v">${f(t.amt)}</span></div>`}).join("");
+    cells+=`<button type="button" onclick="showDay(${d})" aria-label="วันที่ ${d} ใช้ได้ ${al} ใช้ไป ${f(u)}" style="min-width:0;min-height:62px;padding:4px 0;border-radius:10px;cursor:pointer;font:inherit;color:inherit;background:transparent;border:${d==now?"2px solid var(--pri)":"1px solid var(--g2)"}"><span style="display:block;font-size:11px;opacity:.6">${d}</span><span class="num" style="display:block;font-size:11px;${d>now?"opacity:.7":"opacity:.55"}">${al}</span>${dp?`<span class="num" style="display:block;font-size:10px;color:var(--acc)">หนี้ ${f(dp)}</span>`:""}<b class="num" style="display:block;font-size:12px;color:${over?"var(--acc)":"var(--pri)"}">${d>now&&!u?"&nbsp;":"−"+f(u)}</b></button>`;
     det+=`<div class="dayd" id="dayd${d}" style="display:${d==now?"block":"none"};margin-top:14px"><b>${d==now?"วันนี้":"วันที่ "+d}</b><p class="sub">${a==null?"":`ใช้ได้ ${al} · `}ใช้ไป ${f(u)}${left==null?"":over?` · <span style="color:var(--acc)">เกิน ${f(-left)}</span>`:` · เหลือ ${f(left)}`} ฿</p>${items||`<p class="sub">ไม่มีรายจ่าย</p>`}</div>`}
   var rem=b?b.rem:c.left,days=b?b.days:c.days,
     box=function(l,v){return`<div style="flex:1;min-width:0"><p class="sub">${l}</p><b class="num">${v} ฿</b></div>`};
-  return`<section class="card span2"><h2>ใช้ได้รายวันทั้งเดือน</h2><div style="display:flex;gap:8px;margin-bottom:12px">${box("เงินคงเหลือ",f(rem))}${box("เฉลี่ยวันละ ("+days+" วัน)",f(Math.max(0,td)))}${box("ใช้ไปเดือนนี้",f(c.spent))}</div><div style="display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px">${cells}</div><p class="sub" style="margin-top:10px">ในช่อง: บน = ใช้ได้ · ล่าง = ใช้ไป (<span style="color:var(--acc)">แดง = เกิน</span>) · แตะวันเพื่อดูรายการ</p>${det}</section>`}
+  var sum=function(fn){return list.filter(fn).reduce(function(q,t){return q+t.amt},0)},
+    nav=`<div class="li" style="border:0;padding:0 0 8px"><button class="btn t sm" onclick="moveCal(-1)">‹ ก่อนหน้า</button><b>${mname(k)}</b><button class="btn t sm" onclick="moveCal(1)" ${cur?"disabled style=\"opacity:.3\"":""}>ถัดไป ›</button></div>`;
+  return`<section class="card span2"><h2>ใช้ได้รายวันทั้งเดือน</h2>${nav}<div style="display:flex;gap:8px;margin-bottom:12px">${cur?box("เงินคงเหลือ",f(rem))+box("เฉลี่ยวันละ ("+days+" วัน)",f(Math.max(0,td))):box("จ่ายหนี้",f(sum(function(t){return t.debt})))}${box("ใช้ไป",f(sum(isOut)))}</div><div style="display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px">${cells}</div><p class="sub" style="margin-top:10px">ในช่อง: บน = ใช้ได้ · ล่าง = ใช้ไป (<span style="color:var(--acc)">แดง = เกิน</span>) · แตะวันเพื่อดูรายการ</p>${det}</section>`}
 function showDay(d){document.querySelectorAll(".dayd").forEach(function(e){e.style.display=e.id=="dayd"+d?"block":"none"})}
 function home(){
  var c=calc(),b=budInfo(),tot=S.debts.reduce(function(a,d){return a+d.bal},0),mins=0,pd=0;
