@@ -735,12 +735,30 @@ function monthDetail(){
  var cats=Object.keys(c.by).concat(CATS.filter(function(k){return !c.by[k]&&cb[k]>0})).sort(function(a,b){return (c.by[b]||0)-(c.by[a]||0)});
  h+=`<section class="card"><h2>ใช้ไปกับอะไร</h2>`+(cats.length?cats.map(function(k){var u=c.by[k]||0,b=cb[k]||0,p=b?u/b:0,hot=b&&p>=.8;return`<div class="cat" onclick="openSheet('cat','${k}')" role="button" tabindex="0"><div class="li" style="border:0;padding:8px 0 6px"><span class="l">${k}${b?`<small${hot?' style="color:var(--acc)"':""}>${p>=1?"เกินงบแล้ว":Math.round(p*100)+"% ของงบ"}</small>`:""}</span><span class="v">${f(u)}${b?" / "+f(b):""}${ic("chev",16)}</span></div><div class="bar${hot?" a":""}"><i style="width:${b?Math.min(100,p*100):(c.spent?u/c.spent*100:0)}%;${b?"":"background:"+(COL[k]||"var(--g1)")}"></i></div></div>`}).join(""):empty("ยังไม่มีรายจ่ายเดือนนี้","กดบันทึกรายจ่ายได้เลย"))+`</section>`;
  return h}
+function spentByDay(){var p={};monthTx().forEach(function(t){if(isOut(t)){var d=+t.date.slice(8);p[d]=(p[d]||0)+t.amt}});return p}
+/* ตารางงบรายวันทั้งเดือน (แบบปฏิทิน) */
+function monthTable(c,b){
+  var n=new Date(),now=n.getDate(),y=n.getFullYear(),m=n.getMonth(),per=spentByDay(),cum=0,cells="",
+    pool=c.inc-c.fx-c.commit,st=per[now]||0,td=b?b.per:(c.left+st)/c.days,
+    nextN=(b?b.days:c.days)-1,next=nextN>0?Math.max(0,(b?b.rem:c.left)/nextN):0;
+  ["อา","จ","อ","พ","พฤ","ศ","ส"].forEach(function(x){cells+=`<div style="text-align:center;font-size:12px;opacity:.6">${x}</div>`});
+  for(var i=new Date(y,m,1).getDay();i>0;i--)cells+="<div></div>";
+  for(var d=1;d<=c.dim;d++){
+    var u=per[d]||0,a=null;
+    if(d<now){if(!b)a=(pool-cum)/(c.dim-d+1)}else if(d==now)a=td;else if(d-now<=nextN)a=next;
+    cum+=u;
+    var left=a==null||d>now?null:a-u,over=left!=null&&left<0,
+      v=d>now?(a==null?"–":f(a)):left==null?f(u):f(left),
+      col=over?"var(--acc)":left!=null?"var(--pri)":"inherit",
+      info=`วันที่ ${d}: `+(a==null?"":`ใช้ได้ ${f(Math.max(0,a))} · `)+`ใช้ไป ${f(u)}`+(left==null?"":` · เหลือ ${f(left)}`)+" ฿";
+    cells+=`<button type="button" onclick="toast('${info}')" aria-label="${info}" style="min-width:0;min-height:52px;padding:4px 0;border-radius:10px;cursor:pointer;font:inherit;background:transparent;color:inherit;border:${d==now?"2px solid var(--pri)":"1px solid var(--g2)"}"><span style="display:block;font-size:11px;opacity:.65">${d}</span><b class="num" style="display:block;font-size:12px;color:${col};${d>now?"opacity:.65":""}">${v}</b></button>`}
+  return`<section class="card span2"><h2>ใช้ได้รายวันทั้งเดือน</h2><div style="display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px">${cells}</div><p class="sub" style="margin-top:10px">วันนี้และวันที่ผ่านมา: <span style="color:var(--pri)">เหลือ</span> / <span style="color:var(--acc)">เกินงบ</span> · วันข้างหน้า: ใช้ได้ · แตะช่องเพื่อดูรายละเอียด${b?" · ตัวเลขสีปกติของวันที่ผ่านมาคือยอดที่ใช้ไป":""}</p></section>`}
 function home(){
  var c=calc(),b=budInfo(),tot=S.debts.reduce(function(a,d){return a+d.bal},0),mins=0,pd=0;
  S.debts.forEach(function(d){if(d.bal>0){mins+=d.min;pd+=Math.min(paid(d.id),d.min)}});
  var val,lab,sub;
  if(b){val=b.todayLeft;lab="วันนี้ใช้ได้อีก";sub=`งบคงเหลือ ${f(b.rem)} ฿ · อีก ${b.days} วัน`}
- else{val=c.perDay;lab="ใช้ได้วันละ";sub=`เหลือเดือนนี้ ${f(c.left)} ฿ · อีก ${c.days} วัน`}
+ else{var st=spentByDay()[new Date().getDate()]||0;val=(c.left+st)/c.days-st;lab="วันนี้ใช้ได้อีก";sub=`ใช้ไปวันนี้ ${f(st)} ฿ · เหลือเดือนนี้ ${f(c.left)} ฿ · อีก ${c.days} วัน`}
  var neg=val<0;
  var h=closeBanner()+`<section class="hero span2${neg?" neg":""}" onclick="openSheet('left')" role="button" tabindex="0" onkeydown="if(event.key==='Enter')openSheet('left')"><p>${lab}</p><div class="big num">${neg?"−":""}${f(Math.abs(val))} ฿</div><p>${neg?"เกินงบแล้ว · ":""}${sub}</p><button class="link" onclick="event.stopPropagation();openSheet('bud')">${b?"แก้งบคงเหลือ":"ตั้งงบคงเหลือเอง"}</button></section>`;
  var nd=new Date(),dimN=new Date(nd.getFullYear(),nd.getMonth()+1,0).getDate();
@@ -748,7 +766,8 @@ function home(){
  h+=`<div class="cta span2"><button class="btn" onclick="goLog('out')">${ic("plus")}บันทึกรายจ่าย</button><button class="btn s" onclick="goLog('in')">รายรับ</button></div>`;
  var tdy=S.tx.some(function(t){return t.date==today()}),stk=streakInfo().cur;
  h+=`<p class="nudge span2${tdy?" ok":""}">${tdy?"บันทึกวันนี้แล้ว":"ยังไม่ได้บันทึกวันนี้"}${stk?` · ต่อเนื่อง ${stk} วัน`:""}</p>`;
- var ov=cbOver();
+ h+=monthTable(c,b);
+var ov=cbOver();
  if(ov.length)h+=`<section class="note span2"><b>งบหมวดที่ใกล้เต็ม</b><p style="margin-bottom:0">${ov.map(function(x){return x.c+" "+x.p+"%"}).join(" · ")}</p></section>`;
  var q=(S.quick||[]).filter(function(x){return x.amt>0}).slice(0,4);
  if(q.length)h+=`<div class="chips span2">${q.map(function(x){return`<button class="chip" onclick="quickGo(${x.id})">${esc(x.name)} <b class="num">${f(x.amt)}</b></button>`}).join("")}</div>`;
