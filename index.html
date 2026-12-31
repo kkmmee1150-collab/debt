@@ -175,7 +175,7 @@ function cp(o){return JSON.parse(JSON.stringify(o))}
 var S;try{S=JSON.parse(localStorage.getItem(KEY))||cp(def)}catch(e){S=cp(def)}
 if(S.v!=2){var oldRent=S.rent||0,d2=cp(def);S.v=2;S.groups=d2.groups;S.fixed=d2.fixed;S.fixed[0].amt=oldRent;delete S.rent;if(!S.debts.some(function(x){return x.name.toLowerCase()=="ufund"}))S.debts.push({id:Date.now(),name:"UFUND",bal:0,min:0});save()}
 if(!S.plan)S.plan={living:3500,save:500,strat:"apr"};S.debts.forEach(function(d){if(d.apr==null)d.apr=/this shop/i.test(d.name)?0:16});
-if(!S.sh)S.sh={url:"",token:""};if(!S.q)S.q=[];if(CFG.url)S.sh={url:CFG.url,token:CFG.token||""};if(S.rev==null)S.rev=0;if(!S.dev)S.dev=Math.random().toString(36).slice(2,8);if(!S.bud)S.bud={amt:null,at:0,pay:0};if(!S.cb)S.cb={};if(!S.theme)S.theme="auto";if(!S.shop)S.shop=[];if(!S.dm)S.dm={};if(!S.seen)S.seen={};if(!S.hist)S.hist={};if(!S.carry)S.carry={};if(!S.quick)S.quick=[{id:1,name:"ข้าว",amt:60,cat:"อาหาร"},{id:2,name:"ค่ารถ",amt:40,cat:"เดินทาง"},{id:3,name:"น้ำ/ขนม",amt:30,cat:"อาหาร"}];
+if(!S.sh)S.sh={url:"",token:""};if(!S.q)S.q=[];if(CFG.url&&!(S.sh&&S.sh.custom))S.sh={url:CFG.url,token:CFG.token||""};if(S.rev==null)S.rev=0;if(!S.dev)S.dev=Math.random().toString(36).slice(2,8);if(!S.bud)S.bud={amt:null,at:0,pay:0};if(!S.cb)S.cb={};if(!S.theme)S.theme="auto";if(!S.shop)S.shop=[];if(!S.dm)S.dm={};if(!S.seen)S.seen={};if(!S.hist)S.hist={};if(!S.carry)S.carry={};if(!S.quick)S.quick=[{id:1,name:"ข้าว",amt:60,cat:"อาหาร"},{id:2,name:"ค่ารถ",amt:40,cat:"เดินทาง"},{id:3,name:"น้ำ/ขนม",amt:30,cat:"อาหาร"}];
 var tab="home",cat="อาหาร",pend=null,busy=false,msg="",sheet=null;
 
 function iso(d){return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")}
@@ -251,9 +251,9 @@ function durTxt(r){if(!r.done)return"เกิน 20 ปี";var y=Math.floor(r.
 var flushing=false;
 
 function debtRows(){return[["ชื่อ","คงเหลือ","ขั้นต่ำ/เดือน","ดอก%/ปี","อัปเดต"]].concat(S.debts.map(function(d){return[d.name,d.bal,d.min,d.apr||0,today()]}))}
-function syncDebts(){qAdd({a:"debts",rows:debtRows()})}
-function qAdd(op){if(!S.q)S.q=[];if(!S.sh||!S.sh.url)return;if(op.a=="debts")S.q=S.q.filter(function(o){return o.a!="debts"});S.q.push(op);save();flush()}
-function shNote(m){S.shMsg=m;var e=document.getElementById("shst");if(e)e.textContent=m+" · คิวค้าง "+(S.q||[]).length}
+
+
+
 
 
 
@@ -344,7 +344,7 @@ async function scan(file){lastFile=file;
  busy=false;render()}
 function saveKey(v){try{localStorage.setItem("debtkey",v.trim())}catch(e){}}
 function backup(){var a=document.createElement("a");a.href=URL.createObjectURL(new Blob([JSON.stringify(S)],{type:"application/json"}));a.download="debt-backup-"+today()+".json";a.click()}
-function restore(fl){var fr=new FileReader();fr.onload=function(){try{S=JSON.parse(fr.result);if(CFG.url)S.sh={url:CFG.url,token:CFG.token||""};if(!S.sh)S.sh={url:"",token:""};if(!S.q)S.q=[];if(S.rev==null)S.rev=0;if(!S.dev)S.dev=Math.random().toString(36).slice(2,8);save();render();alert("กู้ข้อมูลแล้ว")}catch(e){alert("ไฟล์ไม่ถูกต้อง")}};fr.readAsText(fl)}
+function restore(fl){var fr=new FileReader();fr.onload=function(){try{S=JSON.parse(fr.result);if(CFG.url&&!(S.sh&&S.sh.custom))S.sh={url:CFG.url,token:CFG.token||""};if(!S.sh)S.sh={url:"",token:""};if(!S.q)S.q=[];if(S.rev==null)S.rev=0;if(!S.dev)S.dev=Math.random().toString(36).slice(2,8);save();render();alert("กู้ข้อมูลแล้ว")}catch(e){alert("ไฟล์ไม่ถูกต้อง")}};fr.readAsText(fl)}
 
 function pf(k,v){pend[k]=(k=="amt"||k=="debt")?parseFloat(v)||0:v}
 function okPend(){addTx(pend.amt,pend.cat,pend.note,pend.date,pend.debt||null);pend=null;render()}
@@ -504,35 +504,20 @@ function urlProblem(u){u=(u||"").trim();
  if(/docs\.google\.com\/spreadsheets/.test(u))return"ลิงก์นี้คือลิงก์ของชีต ใช้ซิงก์ไม่ได้ ต้องใช้ลิงก์ของสคริปต์ ที่ขึ้นต้น https://script.google.com/macros/s/ และลงท้าย /exec";
  if(!/^https:\/\/script\.google(usercontent)?\.com\/macros\/s\/[^\/]+\/exec$/.test(u))return"รูปแบบลิงก์ไม่ถูกต้อง ต้องขึ้นต้น https://script.google.com/macros/s/ และลงท้าย /exec";
  return""}
-function syncMsg(){return(typeof navigator!="undefined"&&navigator.onLine===false)?"ออฟไลน์ จะซิงก์ให้เมื่อมีเน็ต":"ติดต่อสคริปต์ไม่ได้ กด ทดสอบการเชื่อมต่อ ในหน้าซิงก์เพื่อดูสาเหตุ"}
-async function testConn(){
- var out=document.getElementById("shdiag"),say=function(t,bad){if(out){out.textContent=t;out.style.color=bad?"var(--acc)":"var(--pri)"}toast(t)};
- var u=(S.sh&&S.sh.url)||"",p=urlProblem(u);if(p){say(p,1);return}
- say("กำลังทดสอบ...");
- var txt;try{var r=await fetch(u,{method:"POST",body:JSON.stringify({token:S.sh.token,ops:[{a:"pull"}]})});txt=await r.text()}catch(e){say("ติดต่อสคริปต์ไม่ได้ เช็กว่าอินเทอร์เน็ตทำงาน และตอนติดตั้งสคริปต์ต้องตั้ง ผู้มีสิทธิ์เข้าถึง เป็น ทุกคน",1);return}
- var j;try{j=JSON.parse(txt)}catch(e){say("สคริปต์ตอบเป็นหน้าเว็บ ไม่ใช่ข้อมูล มักเกิดจากสิทธิ์เข้าถึงไม่ใช่ ทุกคน หรือยังไม่ได้กดอนุญาต ให้ทำให้ใช้งานได้ใหม่",1);return}
- if(!j.ok){say(j.err=="token"?"รหัสลับไม่ตรงกับในสคริปต์":"สคริปต์ตอบกลับผิดพลาด",1);return}
- if(!j.res||!j.res.length){say("เชื่อมต่อได้ แต่สคริปต์เป็นเวอร์ชันเก่า ให้วางโค้ดใหม่ แล้วทำให้ใช้งานได้ เวอร์ชันใหม่",1);return}
- say("เชื่อมต่อสำเร็จ "+(j.res[0].rev>0?"ชีตมีข้อมูลแล้ว (ครั้งที่ "+j.res[0].rev+")":"ชีตยังไม่มีข้อมูล"))}
-function clearQueue(){if(!(S.q||[]).length){toast("ไม่มีคิวค้าง");return}if(!confirm("ล้างคิวที่ค้างอยู่ "+S.q.length+" รายการ? ข้อมูลในแอปไม่หาย กด ส่งข้อมูลเครื่องนี้ขึ้นชีต เพื่อส่งใหม่ได้"))return;S.q=[];lsSave();render();toast("ล้างคิวแล้ว")}
-async function flush(){
- if(flushing||!S.sh||!S.sh.url||!S.q||!S.q.length)return;
- var pr=urlProblem(S.sh.url);if(pr){shNote(pr);return}
- flushing=true;var n=S.q.length,ok=false;
- try{var r=await fetch(S.sh.url,{method:"POST",body:JSON.stringify({token:S.sh.token,ops:S.q.slice(0,n)})});var j=await r.json();
-  if(j.ok){S.q.splice(0,n);ok=true;shNote("ซิงก์ล่าสุด "+hhmm())}else shNote("ชีตปฏิเสธ: เช็กรหัสลับ (TOKEN)")}
- catch(e){shNote(syncMsg())}
- flushing=false;lsSave();if(ok&&S.q.length)flush()}
+
+
+
+
 /* ---- full two-way sync via Google Sheet ---- */
 var syncTm=null,syncing=false,pulling=false;
 function lsSave(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
 function save(){if(!booting){S.dirty=1;S.touched=1}lsSave();if(!booting)scheduleSync()}
 function scheduleSync(){if(!S.sh||!S.sh.url)return;clearTimeout(syncTm);syncTm=setTimeout(function(){syncPush()},2500)}
 function hhmm(){return new Date().toLocaleTimeString("th-TH",{hour:"2-digit",minute:"2-digit"})}
-function buildBlob(){var o={},skip=["q","sh","shMsg","dev","rev","dirty","touched","theme","lastSync"];Object.keys(S).forEach(function(k){if(skip.indexOf(k)<0)o[k]=S[k]});return o}
-function applyBlob(o){var keep={sh:S.sh,q:S.q,shMsg:S.shMsg,dev:S.dev,theme:S.theme};S=Object.assign({},o,keep);if(!S.q)S.q=[];if(!S.tx)S.tx=[];S.debts.forEach(function(d){if(d.apr==null)d.apr=0});["seen","hist","carry","cb"].forEach(function(k){if(!S[k])S[k]={}});if(!S.shop)S.shop=[];if(!S.quick)S.quick=[];if(!S.bud)S.bud={amt:null,at:0,pay:0};if(!S.plan)S.plan={living:3500,save:500,strat:"apr"}}
+
+
 function looksDefault(){return S.tx.length==0&&JSON.stringify(S.debts.map(function(d){return d.bal}))=="[26185,6211,21493,23482.91,14619,0]"}
-function buildTables(){
+function buildTablesCore(){
  var P=S.plan||{},T={},gn=function(id){var g=S.groups.filter(function(x){return x.id==id})[0];return g?g.name:""};
  T["ตั้งค่า"]=[["รายการ","ค่า"],["เงินเดือน",S.salary],["OT ประมาณ",S.ot],["งบกินอยู่/เดือน",P.living||0],["เงินออม/เดือน",P.save||0],["ลำดับปิดหนี้",P.strat=="bal"?"ยอดน้อยก่อน":"ดอกสูงก่อน"],["งบคงเหลือ",S.bud&&S.bud.amt!=null?S.bud.amt:""],["วันเงินเดือนออก",(S.bud&&S.bud.pay)||""]].concat(CATS.map(function(c){return["งบหมวด "+c,(S.cb||{})[c]||0]}));
  T["รายจ่ายประจำ"]=[["หมวด","รายการ","จำนวน/เดือน"]].concat(S.fixed.map(function(x){return[gn(x.g),x.name,x.amt]}));
@@ -543,48 +528,13 @@ function buildTables(){
  T["ตรวจยอดหนี้"]=[["เดือน","บัญชี","ยอดต้นเดือน","จ่ายในเดือน","ยอดที่เพิ่มขึ้น","ยอดสิ้นเดือน (เช็กแล้ว)"]];
  Object.keys(S.dm||{}).sort().forEach(function(k){S.debts.forEach(function(d){var e=(S.dm[k]||{})[d.id];if(!e)return;var m=dmOf(d,k);T["ตรวจยอดหนี้"].push(["'"+k,d.name,m.open,m.paid,m.checked?m.added:"",m.checked?m.close:""])})});
  return T}
-async function srv(ops){var r=await fetch(S.sh.url,{method:"POST",body:JSON.stringify({token:S.sh.token,ops:ops})});return await r.json()}
-async function syncPush(force){
- if(syncing||!S.sh||!S.sh.url||!(S.dirty||force))return;
- var pr=urlProblem(S.sh.url);if(pr){shNote(pr);return}
- syncing=true;
- try{
-  var j=await srv([{a:"state",base:S.rev,dev:S.dev,force:!!force,data:JSON.stringify(buildBlob()),tables:buildTables()}]),p=j.res&&j.res[0];
-  if(!j.ok)shNote("ชีตปฏิเสธ: เช็กรหัสลับ (TOKEN)");
-  else if(!p)shNote("สคริปต์ชีตยังเป็นเวอร์ชันเก่า ให้อัปเดตสคริปต์ก่อน");
-  else if(p.conflict){syncing=false;await syncPull();return}
-  else{S.rev=p.rev;S.dirty=0;S.lastSync=Date.now();lsSave();shNote("ซิงก์ล่าสุด "+hhmm())}
- }catch(e){shNote(syncMsg())}
- syncing=false}
-async function syncPull(force){
- if(pulling||syncing||!S.sh||!S.sh.url)return;
- var pr=urlProblem(S.sh.url);if(pr){shNote(pr);return}
- pulling=true;
- try{
-  var j=await srv([{a:"pull"}]),p=j.res&&j.res[0];
-  if(!j.ok){shNote("ชีตปฏิเสธ: เช็กรหัสลับ (TOKEN)");pulling=false;return}
-  if(!p){shNote("สคริปต์ชีตยังเป็นเวอร์ชันเก่า ให้อัปเดตสคริปต์ก่อน");pulling=false;return}
-  if(force&&!(p.rev>0)){shNote("ชีตยังไม่มีข้อมูลให้ดึง");pulling=false;return}
-  if(p.rev>S.rev||force){
-   var ask=!force&&((S.dirty&&S.touched)||(S.rev==0&&!looksDefault())),useRemote=true;
-   if(ask)useRemote=confirm("พบข้อมูลบนชีตที่ต่างจากเครื่องนี้\n\nกด OK = ใช้ข้อมูลจากชีต (ข้อมูลในเครื่องนี้จะถูกแทนที่ โดยสำรองไว้ให้)\nกดยกเลิก = ใช้ข้อมูลเครื่องนี้ ส่งทับชีต");
-   if(useRemote&&p.data){
-    try{localStorage.setItem(KEY+"_bak",JSON.stringify(S))}catch(e){}
-    applyBlob(JSON.parse(p.data));S.rev=p.rev;S.dirty=0;S.lastSync=Date.now();lsSave();render();shNote("ดึงข้อมูลล่าสุดจากชีตแล้ว "+hhmm());toast("ซิงก์ข้อมูลล่าสุดจากชีตแล้ว")
-   }else{S.rev=p.rev;S.dirty=1;S.touched=1;lsSave();pulling=false;await syncPush(true);return}
-  }else if(S.dirty||(S.touched&&p.rev==0)||(p.rev==0&&S.rev==0&&!looksDefault())){pulling=false;await syncPush(true);return}
-  else shNote("ข้อมูลเป็นปัจจุบัน "+hhmm());
- }catch(e){shNote(syncMsg())}
- pulling=false}
-function setSh(k,v){v=(v||"").trim();if(k=="url"&&v){var p=urlProblem(v);if(p){alert(p);render();return}}if(!S.sh)S.sh={url:"",token:""};S.sh[k]=v;lsSave();flush();syncPull()}
-function sheetAll(){
- if(!S.sh||!S.sh.url){alert("ยังไม่ได้ตั้งค่าลิงก์ชีต");return}
- if(!confirm("ส่งข้อมูลทั้งหมดของเครื่องนี้ขึ้นชีต และแทนที่ข้อมูลเดิมในชีต ยืนยัน?"))return;
- S.q=S.tx.slice().reverse().map(function(t){return{a:"upsert",id:String(t.id),row:txRowData(t)}});S.q.push({a:"debts",rows:debtRows()});
- Object.keys(S.hist||{}).forEach(function(k){var h=S.hist[k];S.q.push({a:"month",key:k,row:[k,mname(k),h.inc,h.carry,h.fx,h.commit,h.spent,h.saved,h.left,h.debt]})});
- S.touched=1;S.dirty=1;lsSave();flush();syncPush(true);toast("กำลังส่งข้อมูลขึ้นชีต")}
-function pullAll(){if(!confirm("ดึงข้อมูลจากชีตมาแทนที่ข้อมูลในเครื่องนี้ ยืนยัน?"))return;syncPull(true)}
-function syncNow(){flush();syncPull().then(function(){return syncPush()});toast("กำลังซิงก์")}
+
+
+
+
+
+
+
 
 /* ---- feedback ---- */
 function toast(m,lab,fn){var e=document.getElementById("toast");if(!e)return;tfn=fn||null;e.innerHTML=`<span>${esc(m)}</span>`+(lab&&fn?`<button onclick="toastAct()">${esc(lab)}</button>`:"");e.className="toast on";clearTimeout(ttm);ttm=setTimeout(hideToast,lab&&fn?5000:2400)}
@@ -669,7 +619,7 @@ function mdet(id,title,body){return`<details class="more"${OPEN[id]?" open":""} 
 function header(){
  var T={home:["ภาพรวม",mname(mk())],plan:["แผนปิดหนี้","ลำดับและยอดที่ควรจ่าย"],log:logView=="shop"?["ซื้อของใช้","เช็กลิสต์ประจำเดือน"]:["บันทึก","รายจ่ายและรายรับ"],debt:["หนี้และบัตร",""],stat:["สถิติ","เดือนนี้และย้อนหลัง"],set:[sub?SUBT[sub]:"ตั้งค่า",sub?"":"ปรับแอปให้เข้ากับคุณ"]}[tab];
  var back=tab=="set"&&sub?`<button class="ib" aria-label="กลับไปหน้าตั้งค่า" onclick="setSub(null)">${ic("back",22)}</button>`:"";
- var pq=((S.q||[]).length||S.dirty)&&S.sh&&S.sh.url?`<button class="sync" onclick="setTab('set','sheet')">รอซิงก์</button>`:"",dk=isDark();
+ var pq=S.dirty&&S.sh&&S.sh.url?`<button class="sync" onclick="setTab('set','sheet')">รอซิงก์</button>`:"",dk=isDark();
  return`<div class="tl">${back}<div><h1>${T[0]}</h1>${T[1]?`<p class="sub">${T[1]}</p>`:""}</div></div><div class="tr">${pq}<button class="ib" aria-label="${dk?"เปลี่ยนเป็นโหมดสว่าง":"เปลี่ยนเป็นโหมดมืด"}" onclick="toggleTheme()">${ic(dk?"sun":"moon",22)}</button></div>`}
 
 /* ---- sheet ---- */
@@ -755,9 +705,7 @@ function buyCard(P,pool,open){
   var col=over||days>14?"var(--acc)":days>3?"var(--tx)":"var(--pri)";
   h+=`<div class="res"><b class="big2 num" style="color:${col}">ช้าลง ≈ ${days} วัน</b><p class="sub">เสียดอกเพิ่มประมาณ ${f(ex)} ฿ · ปิดหนี้หมด ${whenTxt(b.months)}${b.months>a.months?` (ขยับ ${b.months-a.months} เดือน)`:""}</p><p>${over?`เกินเงินเหลือโปะเดือนนี้ (${f(Math.max(0,pool))} ฿) ต้องหักจากงบกินอยู่หรือเงินออม แนะนำรอไว้ก่อน`:days<=3?"ซื้อได้ ผลกระทบน้อยมาก":days<=14?"ลองรอหรือหาของถูกกว่า":"ผลกระทบสูง แนะนำรอไว้ก่อน"}</p></div>`}
  return h+`</section>`}
-function shCard(){var sh=S.sh||{url:"",token:""},fx=!!CFG.url,pr=fx?"":urlProblem(sh.url);
- return(fx?`<p class="sub">เชื่อมต่อชีตถาวรแล้ว ตั้งไว้ในแอป ไม่ต้องใส่ใหม่ทุกเครื่อง ข้อมูลทั้งหมดซิงก์ระหว่างมือถือกับหน้าเว็บอัตโนมัติ</p>`:`<p class="sub">ใส่ลิงก์สคริปต์ (Web App URL ที่ลงท้ายด้วย /exec ไม่ใช่ลิงก์ของชีต) และรหัสลับ</p>`+(pr&&sh.url?`<div class="note" role="alert"><p style="margin:0">${esc(pr)}</p></div>`:"")+fld("Web App URL",`<input placeholder="https://script.google.com/macros/s/.../exec" value="${esc(sh.url)}" onchange="setSh('url',this.value)">`)+fld("รหัสลับ (TOKEN)",`<input type="password" placeholder="ตรงกับในสคริปต์" value="${esc(sh.token)}" onchange="setSh('token',this.value)">`))
- +`<div class="row2"><button class="btn sm" onclick="testConn()">ทดสอบการเชื่อมต่อ</button><button class="btn s sm" onclick="syncNow()">ซิงก์ตอนนี้</button></div><p class="sub" id="shdiag" style="margin-top:12px"></p><div class="row2"><button class="btn s sm" onclick="sheetAll()">ส่งข้อมูลเครื่องนี้ขึ้นชีต</button><button class="btn s sm" onclick="pullAll()">ดึงข้อมูลจากชีต</button></div><div class="row2"><a class="btn s sm" href="https://docs.google.com/spreadsheets/d/1OPhUbn0HF_m1C7gHdd5FDlXuKwA3qob5lv7F6uLEcj8/edit" target="_blank" rel="noopener">เปิดชีต</a><button class="btn t sm" onclick="clearQueue()">ล้างคิวค้าง (${(S.q||[]).length})</button></div><p class="sub" id="shst" style="margin-top:12px">${esc(S.shMsg||"ยังไม่ได้ซิงก์")} · คิวค้าง ${(S.q||[]).length}</p>`}
+
 
 /* ---- views ---- */
 function monthDetail(){
@@ -895,11 +843,105 @@ function render(){
  document.getElementById("tabs").innerHTML=`<div class="ti">`+T.map(function(t){return`<button class="${t[0]==tab?"on":""}" onclick="setTab('${t[0]}')"${t[0]==tab?' aria-current="page"':""}>${ic(t[1],22)}<span>${t[2]}</span></button>`}).join("")+`</div>`}
 document.addEventListener("keydown",function(e){if(e.key=="Escape"&&sheet)closeSheet()});
 applyTheme();
-setTimeout(function(){booting=false;ensureMonth();if(S.sh&&S.sh.url){flush();syncPull()}},300);
-document.addEventListener("visibilitychange",function(){if(!document.hidden){flush();syncPull()}else if(S.dirty)syncPush()});
-window.addEventListener("online",function(){flush();syncPush();syncPull()});
-setInterval(function(){if(!document.hidden&&S.sh&&S.sh.url&&!S.dirty)syncPull()},90000);
 
+
+
+
+
+/* ---- v3: robust sync (one request at a time, change-only tables, backoff, readable errors) ---- */
+var failN=0,nextTry=0,srvChain=Promise.resolve();
+function hash(s){var h=5381,i=s.length;while(i)h=(h*33)^s.charCodeAt(--i);return(h>>>0).toString(36)}
+function qAdd(op){}
+function syncDebts(){}
+async function flush(){if(S.q&&S.q.length){S.q=[];lsSave()}}
+function shNote(m){S.shMsg=m;var e=document.getElementById("shst");if(e)e.textContent=m}
+function syncOk(){failN=0;nextTry=0}
+function syncFail(){failN++;nextTry=Date.now()+Math.min(600000,30000*Math.pow(2,failN-1))}
+function srv(ops){
+ var run=function(){var ac=typeof AbortController!="undefined"?new AbortController():null,tm=setTimeout(function(){if(ac)ac.abort()},60000);
+  return fetch(S.sh.url,{method:"POST",body:JSON.stringify({token:S.sh.token,ops:ops}),signal:ac?ac.signal:undefined}).then(function(r){return r.text()}).then(function(t){clearTimeout(tm);try{return JSON.parse(t)}catch(e){var x=new Error("html");x.html=1;throw x}},function(e){clearTimeout(tm);throw e})};
+ var p=srvChain.then(run);srvChain=p.catch(function(){});return p}
+function syncMsg(e){
+ if(e&&e.html)return"สคริปต์ตอบกลับเป็นหน้าเว็บ ไม่ใช่ข้อมูล (สิทธิ์ไม่ใช่ ทุกคน หรือสคริปต์ผิดพลาด) ดูที่ Apps Script > การดำเนินการ";
+ if(typeof navigator!="undefined"&&navigator.onLine===false)return"ออฟไลน์ จะซิงก์ให้เมื่อมีเน็ต";
+ if(e&&e.name=="AbortError")return"สคริปต์ตอบช้าเกิน 60 วินาที จะลองใหม่";
+ return"ติดต่อสคริปต์ไม่ได้ กด ทดสอบการเชื่อมต่อ ในหน้าซิงก์เพื่อดูสาเหตุ"}
+function srvErr(j){
+ if(j.err=="token")return"ชีตปฏิเสธ: รหัสลับไม่ตรงกับในสคริปต์";
+ if(j.err=="busy")return"ชีตกำลังประมวลผลอยู่ จะลองใหม่อัตโนมัติ";
+ return"สคริปต์ผิดพลาด: "+String(j.err||"").slice(0,90)}
+function buildBlob(){var o={},skip=["q","sh","shMsg","dev","rev","dirty","touched","theme","lastSync","th"];Object.keys(S).forEach(function(k){if(skip.indexOf(k)<0)o[k]=S[k]});return o}
+function applyBlob(o){var keep={sh:S.sh,q:[],shMsg:S.shMsg,dev:S.dev,theme:S.theme,th:{}};S=Object.assign({},o,keep);if(!S.tx)S.tx=[];S.debts.forEach(function(d){if(d.apr==null)d.apr=0});["seen","hist","carry","cb","dm"].forEach(function(k){if(!S[k])S[k]={}});if(!S.shop)S.shop=[];if(!S.quick)S.quick=[];if(!S.bud)S.bud={amt:null,at:0,pay:0};if(!S.plan)S.plan={living:3500,save:500,strat:"apr"}}
+function buildTables(){
+ var T=buildTablesCore();
+ T["รายการ"]=[["วันที่","ประเภท","หมวด","รายละเอียด","จำนวน","เดือน"]].concat(S.tx.slice().sort(function(a,b){return a.date<b.date?1:a.date>b.date?-1:0}).map(function(t){return[t.date,t.type=="in"?"รายรับ":t.debt?"จ่ายหนี้":(t.cat=="เงินออม"?"ออม":"ใช้จ่าย"),t.cat,t.note||"",t.amt,"'"+txm(t)]}));
+ return T}
+async function syncPush(force,manual){
+ if(syncing||!S.sh||!S.sh.url||!(S.dirty||force))return;
+ if(!manual&&Date.now()<nextTry)return;
+ var pr=urlProblem(S.sh.url);if(pr){shNote(pr);return}
+ syncing=true;
+ try{
+  var T=buildTables(),chg={},nh={};if(!S.th)S.th={};
+  Object.keys(T).forEach(function(n){var h=hash(JSON.stringify(T[n]));if(S.th[n]!==h){chg[n]=T[n];nh[n]=h}});
+  var j=await srv([{a:"state",base:S.rev,dev:S.dev,force:!!force,data:JSON.stringify(buildBlob()),tables:chg}]),p=j.res&&j.res[0];
+  if(!j.ok){shNote(srvErr(j));syncFail()}
+  else if(!p){shNote("สคริปต์ชีตยังเป็นเวอร์ชันเก่า ให้อัปเดตสคริปต์ก่อน");syncFail()}
+  else if(p.conflict){syncing=false;await syncPull(false,true);return}
+  else{S.rev=p.rev;S.dirty=0;S.lastSync=Date.now();Object.assign(S.th,nh);lsSave();shNote("ซิงก์ล่าสุด "+hhmm());syncOk()}
+ }catch(e){shNote(syncMsg(e));syncFail()}
+ syncing=false}
+async function syncPull(force,manual){
+ if(pulling||syncing||!S.sh||!S.sh.url)return;
+ if(!manual&&Date.now()<nextTry)return;
+ var pr=urlProblem(S.sh.url);if(pr){shNote(pr);return}
+ pulling=true;
+ try{
+  var j=await srv([force?{a:"pull"}:{a:"pull",have:S.rev}]),p=j.res&&j.res[0];
+  if(!j.ok){shNote(srvErr(j));syncFail();pulling=false;return}
+  if(!p){shNote("สคริปต์ชีตยังเป็นเวอร์ชันเก่า ให้อัปเดตสคริปต์ก่อน");syncFail();pulling=false;return}
+  syncOk();
+  if(force&&!(p.rev>0)){shNote("ชีตยังไม่มีข้อมูลให้ดึง");pulling=false;return}
+  if(p.rev>S.rev||force){
+   var ask=!force&&((S.dirty&&S.touched)||(S.rev==0&&!looksDefault())),useRemote=true;
+   if(ask)useRemote=confirm("พบข้อมูลบนชีตที่ต่างจากเครื่องนี้\n\nกด OK = ใช้ข้อมูลจากชีต (ข้อมูลในเครื่องนี้จะถูกแทนที่ โดยสำรองไว้ให้)\nกดยกเลิก = ใช้ข้อมูลเครื่องนี้ ส่งทับชีต");
+   if(useRemote&&p.data){
+    try{localStorage.setItem(KEY+"_bak",JSON.stringify(S))}catch(e){}
+    applyBlob(JSON.parse(p.data));S.rev=p.rev;S.dirty=0;S.lastSync=Date.now();lsSave();render();shNote("ดึงข้อมูลล่าสุดจากชีตแล้ว "+hhmm());toast("ซิงก์ข้อมูลล่าสุดจากชีตแล้ว")
+   }else{S.rev=p.rev;S.dirty=1;S.touched=1;lsSave();pulling=false;await syncPush(true,manual);return}
+  }else if(S.dirty||(S.touched&&p.rev==0)||(p.rev==0&&S.rev==0&&!looksDefault())){pulling=false;await syncPush(true,manual);return}
+  else shNote("ข้อมูลเป็นปัจจุบัน "+hhmm());
+ }catch(e){shNote(syncMsg(e));syncFail()}
+ pulling=false}
+function setSh(k,v){v=(v||"").trim();if(k=="url"&&v){var p=urlProblem(v);if(p){alert(p);render();return}}if(!S.sh)S.sh={url:"",token:""};S.sh[k]=v;S.sh.custom=true;nextTry=0;lsSave();syncPull(false,true)}
+function resetSh(){if(!CFG.url)return;S.sh={url:CFG.url,token:CFG.token||""};nextTry=0;lsSave();render();toast("ใช้ค่าเริ่มต้นของแอปแล้ว");syncPull(false,true)}
+function sheetAll(){
+ if(!S.sh||!S.sh.url){alert("ยังไม่ได้ตั้งค่าลิงก์ชีต");return}
+ if(!confirm("ส่งข้อมูลทั้งหมดของเครื่องนี้ขึ้นชีต และแทนที่ข้อมูลเดิมในชีต ยืนยัน?"))return;
+ S.touched=1;S.dirty=1;S.th={};lsSave();syncPush(true,true);toast("กำลังส่งข้อมูลขึ้นชีต")}
+function pullAll(){if(!confirm("ดึงข้อมูลจากชีตมาแทนที่ข้อมูลในเครื่องนี้ ยืนยัน?"))return;syncPull(true,true)}
+function syncNow(){syncPull(false,true).then(function(){return syncPush(false,true)});toast("กำลังซิงก์")}
+async function testConn(){
+ var out=document.getElementById("shdiag"),say=function(t,bad){if(out){out.textContent=t;out.style.color=bad?"var(--acc)":"var(--pri)"}toast(t)};
+ var u=(S.sh&&S.sh.url)||"",p=urlProblem(u);if(p){say(p,1);return}
+ say("กำลังทดสอบ...");
+ var g;try{var r0=await fetch(u+"?ping=1"),t0=await r0.text();try{g=JSON.parse(t0)}catch(e){g=null}}catch(e){g="x"}
+ if(g==="x"){var reach=false;try{await fetch(u,{mode:"no-cors"});reach=true}catch(e){}
+  if(!reach){say("เชื่อมต่อไม่ได้ ตรวจอินเทอร์เน็ต หรือลิงก์ผิด",1);return}
+  say("เซิร์ฟเวอร์ Google ตอบ แต่เบราว์เซอร์อ่านผลไม่ได้ สาเหตุที่พบบ่อย: (1) ผู้มีสิทธิ์เข้าถึงไม่ใช่ ทุกคน (2) ต้องกดอนุญาตสคริปต์ใหม่ (3) ลิงก์ถูกยกเลิก หรือสร้างรายการใหม่แล้วได้ลิงก์ใหม่ ลองเปิดลิงก์ /exec ในเบราว์เซอร์ ถ้าขึ้นหน้าให้ล็อกอิน แปลว่าสิทธิ์ไม่ใช่ ทุกคน",1);return}
+ var j;try{j=await srv([{a:"pull",have:-1}])}catch(e){say(e&&e.html?"สคริปต์ตอบเป็นหน้าเว็บ ไม่ใช่ข้อมูล อาจเกิดข้อผิดพลาดในสคริปต์ ดูที่ Apps Script > การดำเนินการ":"ติดต่อสคริปต์ไม่ได้ ลองใหม่อีกครั้ง",1);return}
+ if(!j.ok){say(j.err=="token"?"รหัสลับไม่ตรงกับในสคริปต์":j.err=="busy"?"ชีตกำลังประมวลผลอยู่ ลองใหม่อีกครั้ง":"สคริปต์ผิดพลาด: "+String(j.err||"").slice(0,90),1);return}
+ if(!j.res||!j.res.length){say("เชื่อมต่อได้ แต่สคริปต์เป็นเวอร์ชันเก่า ให้วางโค้ดใหม่ แล้วทำให้ใช้งานได้ เวอร์ชันใหม่",1);return}
+ syncOk();say("เชื่อมต่อสำเร็จ "+(j.res[0].rev>0?"ชีตมีข้อมูลแล้ว (ครั้งที่ "+j.res[0].rev+")":"ชีตยังไม่มีข้อมูล")+(g&&g.v?" · สคริปต์เวอร์ชัน "+g.v:""))}
+function shCard(){var sh=S.sh||{url:"",token:""},pr=urlProblem(sh.url),cust=!!sh.custom;
+ return`<p class="sub">ข้อมูลทั้งหมดซิงก์ระหว่างมือถือกับหน้าเว็บอัตโนมัติ${CFG.url&&!cust?" (ใช้ลิงก์เริ่มต้นของแอป)":""}</p>`+(pr&&sh.url?`<div class="note" role="alert"><p style="margin:0">${esc(pr)}</p></div>`:"")+fld("Web App URL (ลงท้าย /exec)",`<input placeholder="https://script.google.com/macros/s/.../exec" value="${esc(sh.url)}" onchange="setSh('url',this.value)">`)+fld("รหัสลับ (TOKEN)",`<input type="password" placeholder="ตรงกับในสคริปต์" value="${esc(sh.token)}" onchange="setSh('token',this.value)">`)
+ +`<div class="row2"><button class="btn sm" onclick="testConn()">ทดสอบการเชื่อมต่อ</button><button class="btn s sm" onclick="syncNow()">ซิงก์ตอนนี้</button></div><p class="sub" id="shdiag" style="margin-top:12px"></p><div class="row2"><button class="btn s sm" onclick="sheetAll()">ส่งข้อมูลเครื่องนี้ขึ้นชีต</button><button class="btn s sm" onclick="pullAll()">ดึงข้อมูลจากชีต</button></div><div class="row2"><a class="btn s sm" href="https://docs.google.com/spreadsheets/d/1OPhUbn0HF_m1C7gHdd5FDlXuKwA3qob5lv7F6uLEcj8/edit" target="_blank" rel="noopener">เปิดชีต</a>${cust&&CFG.url?`<button class="btn t sm" onclick="resetSh()">ใช้ค่าเริ่มต้นของแอป</button>`:""}</div><p class="sub" id="shst" style="margin-top:12px">${esc(S.shMsg||"ยังไม่ได้ซิงก์")}${S.lastSync?" · ซิงก์สำเร็จล่าสุด "+new Date(S.lastSync).toLocaleString("th-TH",{day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"}):""}</p>`}
+
+
+setTimeout(function(){booting=false;S.q=[];ensureMonth();if(S.sh&&S.sh.url)syncPull()},300);
+document.addEventListener("visibilitychange",function(){if(!document.hidden)syncPull();else if(S.dirty)syncPush()});
+window.addEventListener("online",function(){nextTry=0;syncPush();syncPull()});
+setInterval(function(){if(!document.hidden&&S.sh&&S.sh.url&&!S.dirty)syncPull()},120000);
 render();
 
 
